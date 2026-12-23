@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>sm64-couch</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #10131a; color: #e8eaf0; font: 16px/1.5 system-ui, sans-serif; }
+  #start { max-width: 34rem; margin: 0 auto; padding: 12vh 1.5rem 2rem; }
+  h1 { font-size: 1.6rem; margin: 0 0 1.5rem; }
+  p { margin: 0 0 1rem; }
+  .note { color: #a4abbb; font-size: .9rem; }
+  button, .file { display: inline-block; font: inherit; padding: .6rem 1.1rem; border: 1px solid #4a5368; border-radius: .4rem; background: #1d2330; color: inherit; cursor: pointer; }
+  button.main { background: #2f6fed; border-color: #2f6fed; }
+  button:disabled { opacity: .45; cursor: default; }
+  button:focus-visible, input:focus-visible + .file { outline: 2px solid #9dbdff; outline-offset: 2px; }
+  input[type=file] { position: absolute; opacity: 0; width: 1px; }
+  .row { display: flex; flex-wrap: wrap; gap: .75rem; margin: 0 0 1.5rem; }
+  .check { display: block; margin: 0 0 1rem; }
+  #phone { margin: 0 0 1.5rem; }
+  #phone canvas { display: block; border-radius: .4rem; margin: 0 0 .75rem; max-width: 100%; }
+  .code { font: 600 1.2rem/1.5 ui-monospace, monospace; letter-spacing: .05em; }
+  input[type=text] { font: inherit; padding: .6rem .8rem; border: 1px solid #4a5368; border-radius: .4rem; background: #10131a; color: inherit; width: 14rem; max-width: 100%; }
+  [hidden] { display: none !important; }
+  ul { padding-left: 1.2rem; margin: 0 0 1.5rem; }
+  #canvas { display: none; position: fixed; inset: 0; width: 100vw; height: 100vh; outline: none; }
+  body.playing #start { display: none; }
+  body.playing #canvas { display: block; }
+</style>
+</head>
+<body>
+<main id="start">
+  <h1>Super Mario 64 couch co-op</h1>
+  <p id="romHelp">Choose your own Super Mario 64 ROM (US version, <code>.z64</code>). It is kept in this browser and never uploaded.</p>
+  <div class="row">
+    <button class="main" id="play" disabled>Play</button>
+    <label id="romPick"><input type="file" id="rom" accept=".z64"><span class="file" id="romName">Choose ROM</span></label>
+    <button id="byPhone" hidden>Send it from a phone</button>
+    <button id="forget" hidden>Forget the ROM</button>
+    <button id="test">Try the test level</button>
+  </div>
+  <section id="phone" hidden>
+    <p>Scan this with the phone or tablet that has your ROM, on the same Wi-Fi:</p>
+    <canvas id="qr" role="img" aria-label="QR code that opens the page for sending the ROM"></canvas>
+    <p>Or open <b id="sendPage"></b> on a computer and enter <span class="code" id="codeText"></span></p>
+  </section>
+  <p id="status" role="status">Loading the game…</p>
+  <label class="check"><input type="checkbox" id="keyboard"> Player 1 uses the keyboard</label>
+  <p>Press a button on each controller to add its player.</p>
+  <ul id="pads"></ul>
+  <p class="note" id="slots"></p>
+</main>
+<main id="sender" hidden>
+  <h1>Send your ROM to the game</h1>
+  <p>Choose your Super Mario 64 ROM (US version, <code>.z64</code>). It goes straight to the screen that shows the code, not to a website.</p>
+  <p id="codeRow"><label>Code on the screen<br><input type="text" id="code" autocapitalize="none" autocomplete="off" spellcheck="false"></label></p>
+  <div class="row"><label><input type="file" id="sendRom"><span class="file">Choose ROM and send</span></label></div>
+  <p id="sendStatus" role="status"></p>
+</main>
+<canvas id="canvas" tabindex="-1"></canvas>
+<script src="qrcode.js"></script>
+<script src="peerjs.min.js"></script>
+<script src="pair.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const SAVES = ['sm64_save_file.bin', 'sm64config.txt'];
+const served = document.querySelector('meta[name=served-rom]'); // tools/couch_serve.py brings the ROM along
+let rom = null, ready = false, problem = '', waiting = '', stopWaiting = null;
+
+function refresh() {
+  $('play').disabled = !(ready && rom);
+  $('test').disabled = !ready;
+  $('status').textContent = problem || waiting || (!ready ? 'Loading the game…' : served && !rom ? 'Loading the ROM…' : 'Ready.');
+}
+
+var Module = {
+  canvas: $('canvas'),
+  locateFile: name => name,
+  print: text => console.log(text),
+  printErr: text => console.warn(text),
+  onRuntimeInitialized() { ready = true; refresh(); },
+  onAbort(reason) { document.body.classList.remove('playing'); problem = 'The game stopped: ' + reason; refresh(); },
+};
+
+// The ROM and the saves are kept in this browser. Without storage, as in a private window, the game still runs
+const store = new Promise(resolve => {
+  try {
+    const open = indexedDB.open('sm64-couch', 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('files');
+    open.onsuccess = () => resolve(open.result);
+    open.onerror = () => resolve(null);
+  } catch { resolve(null); }
+});
+async function stored(mode, act) {
+  const db = await store;
+  if (!db) return null;
+  return new Promise(resolve => {
+    try {
+      const tx = db.transaction('files', mode), request = act(tx.objectStore('files'));
+      tx.oncomplete = () => resolve(request.result ?? null);
+      tx.onerror = tx.onabort = () => resolve(null);
+    } catch { resolve(null); }
+  });
+}
+const recall = name => stored('readonly', files => files.get(name));
+const keep = (name, data) => stored('readwrite', files => files.put(data, name));
+const forget = name => stored('readwrite', files => files.delete(name));
+
+function useRom(data, name) {
+  rom = data;
+  problem = '';
+  $('romName').textContent = name;
+  $('forget').hidden = false;
+  closePhone();
+  refresh();
+}
+
+// The ROM can come from a phone, for a screen that cannot open files
+function closePhone() {
+  stopWaiting?.();
+  stopWaiting = null;
+  waiting = '';
+  $('phone').hidden = true;
+}
+function openPhone() {
+  if (stopWaiting) return;
+  const code = Pair.newCode(), page = location.origin + location.pathname;
+  Pair.draw($('qr'), page + '#send=' + code);
+  $('sendPage').textContent = page.replace(/^https?:\/\//, '') + '#send';
+  $('codeText').textContent = code.match(/.{4}/g).join(' ');
+  $('phone').hidden = false;
+  waiting = 'Connecting…';
+  let done = false;
+  stopWaiting = Pair.receive(code, data => {
+    if (done) return;
+    done = true;
+    stopWaiting = null; // it hangs up by itself, after telling the phone
+    useRom(data, 'Choose another ROM');
+    keep('rom', data);
+  }, text => { if (!done) { waiting = text; refresh(); } });
+  refresh();
+}
+$('byPhone').onclick = openPhone;
+$('byPhone').hidden = !Pair.supported() || !!served;
+$('rom').onchange = async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  useRom(new Uint8Array(await file.arrayBuffer()), file.name);
+  keep('rom', rom);
+};
+$('forget').onclick = async () => {
+  await forget('rom');
+  rom = null;
+  $('rom').value = '';
+  $('romName').textContent = 'Choose ROM';
+  $('forget').hidden = true;
+  refresh();
+};
+
+const saves = {};
+const opening = (async () => {
+  for (const name of SAVES) saves[name] = await recall(name);
+  const old = await recall('rom');
+  if (old) return useRom(old, 'Choose another ROM');
+  if (!served) { if (/Xbox/i.test(navigator.userAgent) && !$('byPhone').hidden) openPhone(); return; }
+  try {
+    const answer = await fetch(served.content);
+    if (!answer.ok) throw new Error(answer.status);
+    useRom(new Uint8Array(await answer.arrayBuffer()), 'Choose another ROM');
+    keep('rom', rom);
+  } catch (e) { problem = 'The ROM did not arrive (' + e.message + '). Reload the page to try again.'; refresh(); }
+})();
+if (served) $('romHelp').textContent = 'The ROM comes from your computer over the home network, and is kept in this browser.';
+
+// The game writes its files in memory. Copy them out when they change
+function watchSaves() {
+  const last = {};
+  const check = () => {
+    for (const name of SAVES) {
+      let data;
+      try { data = Module.FS.readFile('/save/' + name); } catch { continue; }
+      const same = last[name] && last[name].length === data.length && last[name].every((b, i) => b === data[i]);
+      if (same) continue;
+      const first = !last[name];
+      last[name] = data;
+      if (!first || !saves[name]) keep(name, data);
+    }
+  };
+  check();
+  setInterval(check, 2000);
+  addEventListener('pagehide', check);
+  document.addEventListener('visibilitychange', check);
+}
+
+async function start(withRom) {
+  $('play').disabled = $('test').disabled = true;
+  closePhone();
+  clearInterval(padTimer);
+  document.documentElement.requestFullscreen?.().catch(() => {}); // must come before any waiting
+  await opening;
+  Module.FS.mkdirTree('/save');
+  Module.FS.writeFile('/save/sm64config.txt', '');
+  const args = ['--savepath', '/save', '--hide-loading-screen', '--skip-intro'];
+  if (withRom) {
+    Module.FS.writeFile('/save/baserom.us.z64', rom);
+    rom = null;
+    for (const name of SAVES) if (saves[name]) Module.FS.writeFile('/save/' + name, saves[name]);
+  } else { args.push('--couch-no-rom'); }
+  const extra = new URLSearchParams(location.search).getAll('arg'); // for development, such as ?arg=--couch&arg=4
+  if (!extra.includes('--couch')) { args.push('--couch', 'auto'); if ($('keyboard').checked) args.push('--couch-keyboard'); }
+  args.push(...extra);
+  document.body.classList.add('playing');
+  $('canvas').focus();
+  if (withRom) watchSaves();
+  Module.callMain(args);
+}
+$('play').onclick = () => start(true);
+$('test').onclick = () => start(false);
+
+// Browsers only reveal a controller after a button press
+$('keyboard').checked = !/Xbox/i.test(navigator.userAgent);
+function showPads() {
+  const slots = navigator.getGamepads(), pads = [...slots].filter(Boolean);
+  $('pads').replaceChildren(...pads.map(p => {
+    const li = document.createElement('li');
+    li.textContent = p.id.replace(/\s*\(.*\)$/, '') + (p.mapping === 'standard' ? '' : ' (unusual layout, buttons may be mixed up)');
+    return li;
+  }));
+  const version = navigator.userAgent.match(/(Edg|Firefox|Chrome|Version)\/(\d+)/g)?.pop() ?? 'unknown browser';
+  $('slots').textContent = `${pads.length} connected. This browser (${version}) has room for ${slots.length} controllers.`;
+}
+const padTimer = setInterval(showPads, 250);
+showPads();
+refresh();
+
+function startGame() {
+  const script = document.createElement('script');
+  script.src = 'sm64couch.js';
+  document.body.append(script);
+}
+
+// The same page, on the phone: it only sends, so it does not load the game
+function startSender(code) {
+  clearInterval(padTimer);
+  closePhone();
+  $('start').hidden = true;
+  $('sender').hidden = false;
+  $('code').value = code;
+  $('codeRow').hidden = !!code;
+  const say = text => { $('sendStatus').textContent = text; };
+  if (!Pair.supported()) say('This browser cannot do this. Try a newer one, and an address that starts with https.');
+  $('sendRom').onchange = async e => {
+    const file = e.target.files[0], input = e.target;
+    if (!file) return;
+    if (Pair.tidy($('code').value).length !== 16) { input.value = ''; return say('The code has 16 letters.'); }
+    input.disabled = true;
+    try {
+      const data = file.size === 8 << 20 ? new Uint8Array(await file.arrayBuffer()) : null;
+      if (!data || !await Pair.isRom(data)) throw new Error('That is not an unchanged US Super Mario 64 ROM (.z64).');
+      await Pair.send($('code').value, data, say);
+      say('Done. The game has your ROM.');
+    } catch (error) { say(error.message); }
+    input.disabled = false;
+    input.value = '';
+  };
+}
+const sending = location.hash.match(/^#send(?:=([a-z]*))?$/);
+if (sending) startSender(sending[1] ?? ''); else startGame();
+addEventListener('hashchange', () => location.reload());
+</script>
+</body>
+</html>
