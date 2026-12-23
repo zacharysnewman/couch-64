@@ -60,6 +60,10 @@
   <p id="sendStatus" role="status"></p>
 </main>
 <canvas id="canvas" tabindex="-1"></canvas>
+<script>
+  // sending the ROM from a phone needs https. A home network address, all digits, has none
+  if (location.protocol === 'http:' && /[a-z]/i.test(location.hostname) && location.hostname !== 'localhost') location.protocol = 'https:';
+</script>
 <script src="qrcode.js"></script>
 <script src="peerjs.min.js"></script>
 <script src="pair.js"></script>
