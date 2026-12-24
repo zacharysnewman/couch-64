@@ -39,7 +39,7 @@
   .key-a { right: 22px; bottom: 34px; width: 74px; height: 74px; font-size: 24px; border-color: #6ea0ff; }
   .key-b { right: 106px; bottom: 26px; width: 62px; height: 62px; font-size: 21px; border-color: #6fdc8c; }
   .key-z { right: 100px; bottom: 100px; width: 56px; height: 56px; font-size: 19px; }
-  .key-r { right: 180px; bottom: 34px; }
+  .key-r { right: 180px; bottom: 16px; }
   .key-start { left: 172px; bottom: 14px; font-size: 12px; }
   .key-cu, .key-cd, .key-cl, .key-cr { width: 42px; height: 42px; border-color: #ffd84d; }
   .key-cu { right: 60px; bottom: 244px; }
@@ -93,13 +93,13 @@
   // sending the ROM from a phone needs https. A home network address, all digits, has none
   if (location.protocol === 'http:' && /[a-z]/i.test(location.hostname) && location.hostname !== 'localhost') location.protocol = 'https:';
 </script>
-<script src="qrcode.js?v=4a58becb49e0"></script>
-<script src="peerjs.min.js?v=4a58becb49e0"></script>
-<script src="pair.js?v=4a58becb49e0"></script>
-<script src="touch.js?v=4a58becb49e0"></script>
+<script src="qrcode.js?v=c87ba1c8db1d"></script>
+<script src="peerjs.min.js?v=c87ba1c8db1d"></script>
+<script src="pair.js?v=c87ba1c8db1d"></script>
+<script src="touch.js?v=c87ba1c8db1d"></script>
 <script>
 // Browsers keep files for hours. web.sh puts a new version here for every build, so that files of two builds never mix
-const VERSION = '?v=4a58becb49e0';
+const VERSION = '?v=c87ba1c8db1d';
 const $ = id => document.getElementById(id);
 const SAVES = ['sm64_save_file.bin', 'sm64config.txt'];
 const served = document.querySelector('meta[name=served-rom]'); // tools/couch_serve.py brings the ROM along
