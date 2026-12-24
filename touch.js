@@ -6,7 +6,7 @@ const Touch = (() => {
   const HOLD = 80; // a quick tap lasts at least this long, so that the game sees it (ms)
   // name: [text, button in the standard layout] or [text, axis, direction]
   const KEYS = {
-    a: ['A', 0], b: ['B', 2], z: ['Z', 6], r: ['R', 7], l: ['Bubble', 4], start: ['Start', 9],
+    a: ['A', 0], b: ['B', 2], z: ['Z', 6], r: ['R', 7], start: ['Start', 9],
     cu: ['▲', 3, -1], cd: ['▼', 3, 1], cl: ['◀', 2, -1], cr: ['▶', 2, 1],
   };
   const real = navigator.getGamepads.bind(navigator);

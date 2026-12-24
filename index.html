@@ -41,7 +41,6 @@
   .key-z { right: 100px; bottom: 100px; width: 56px; height: 56px; font-size: 19px; }
   .key-r { right: 180px; bottom: 16px; }
   .key-start { left: 172px; bottom: 14px; font-size: 12px; }
-  .key-l { left: 228px; bottom: 14px; font-size: 11px; border-color: #9fe3ff; }
   .key-cu, .key-cd, .key-cl, .key-cr { width: 42px; height: 42px; border-color: #ffd84d; }
   .key-cu { right: 60px; bottom: 244px; }
   .key-cd { right: 60px; bottom: 166px; }
@@ -49,8 +48,7 @@
   .key-cr { right: 19px; bottom: 205px; }
   @media (orientation: portrait) {
     #stick { bottom: 90px; }
-    .key-start { left: 36px; bottom: 236px; }
-    .key-l { left: 98px; bottom: 236px; }
+    .key-start { left: 67px; bottom: 236px; }
   }
   #sounds { position: fixed; left: 0; top: 20%; padding: .3rem .5rem; font: .8rem/1.3 monospace; white-space: pre; background: #000a; color: #fff; z-index: 1; pointer-events: none; }
   #stats { position: fixed; left: 0; bottom: 0; padding: .2rem .5rem; font-size: 1rem; background: #000a; color: #fff; z-index: 1; pointer-events: none; }
@@ -95,13 +93,13 @@
   // sending the ROM from a phone needs https. A home network address, all digits, has none
   if (location.protocol === 'http:' && /[a-z]/i.test(location.hostname) && location.hostname !== 'localhost') location.protocol = 'https:';
 </script>
-<script src="qrcode.js?v=cd39887b8119"></script>
-<script src="peerjs.min.js?v=cd39887b8119"></script>
-<script src="pair.js?v=cd39887b8119"></script>
-<script src="touch.js?v=cd39887b8119"></script>
+<script src="qrcode.js?v=085740bf7a4a"></script>
+<script src="peerjs.min.js?v=085740bf7a4a"></script>
+<script src="pair.js?v=085740bf7a4a"></script>
+<script src="touch.js?v=085740bf7a4a"></script>
 <script>
 // Browsers keep files for hours. web.sh puts a new version here for every build, so that files of two builds never mix
-const VERSION = '?v=cd39887b8119';
+const VERSION = '?v=085740bf7a4a';
 const $ = id => document.getElementById(id);
 const SAVES = ['sm64_save_file.bin', 'sm64config.txt'];
 const served = document.querySelector('meta[name=served-rom]'); // tools/couch_serve.py brings the ROM along
