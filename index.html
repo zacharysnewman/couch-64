@@ -94,13 +94,13 @@
   // sending the ROM from a phone needs https. A home network address, all digits, has none
   if (location.protocol === 'http:' && /[a-z]/i.test(location.hostname) && location.hostname !== 'localhost') location.protocol = 'https:';
 </script>
-<script src="qrcode.js?v=3c46d334c145"></script>
-<script src="peerjs.min.js?v=3c46d334c145"></script>
-<script src="pair.js?v=3c46d334c145"></script>
-<script src="touch.js?v=3c46d334c145"></script>
+<script src="qrcode.js?v=2593cfe23f49"></script>
+<script src="peerjs.min.js?v=2593cfe23f49"></script>
+<script src="pair.js?v=2593cfe23f49"></script>
+<script src="touch.js?v=2593cfe23f49"></script>
 <script>
 // Browsers keep files for hours. web.sh puts a new version here for every build, so that files of two builds never mix
-const VERSION = '?v=3c46d334c145';
+const VERSION = '?v=2593cfe23f49';
 const $ = id => document.getElementById(id);
 const SAVES = ['sm64_save_file.bin', 'sm64config.txt'];
 const served = document.querySelector('meta[name=served-rom]'); // tools/couch_serve.py brings the ROM along
