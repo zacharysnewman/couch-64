@@ -106,8 +106,12 @@ const light = navigator.maxTouchPoints > 1 && !/Xbox|Windows|CrOS/i.test(navigat
 let loading = null;
 let rom = null, ready = false, problem = '', waiting = '', stopWaiting = null;
 
+// The game uses fast maths that Safari has since 16.4, and Chrome and Edge since 91
+const modern = WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]));
+if (!modern) problem = 'This browser is too old for the game. On an iPhone or iPad it needs iOS 16.4 or later.';
+
 function refresh() {
-  const can = ready || (light && !loading);
+  const can = !modern ? false : ready || (light && !loading);
   $('play').disabled = !(can && rom);
   $('test').disabled = !can;
   $('status').textContent = problem || waiting || (!ready && (!light || loading) ? 'Loading the game…' : served && !rom ? 'Loading the ROM…' : 'Ready.');
