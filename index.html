@@ -25,10 +25,32 @@
   input[type=text] { font: inherit; padding: .6rem .8rem; border: 1px solid #4a5368; border-radius: .4rem; background: #10131a; color: inherit; width: 14rem; max-width: 100%; }
   [hidden] { display: none !important; }
   ul { padding-left: 1.2rem; margin: 0 0 1.5rem; }
-  #canvas { display: none; position: fixed; inset: 0; width: 100vw; height: 100vh; outline: none; }
+  #canvas { display: none; position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; outline: none; }
   body.playing #start { display: none; }
   body.playing #canvas { display: block; }
-#blank { position: fixed; inset: 0 0 auto; margin: 0; padding: 1rem; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8rem; background: #000c; color: #fff; z-index: 1; }
+  /* on-screen controls, on top of the game */
+  #touch { display: none; position: fixed; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  body.playing.touch #touch { display: block; }
+  #stick, .key { position: absolute; box-sizing: border-box; border: 2px solid #fff8; border-radius: 50%; background: #0004; pointer-events: none; }
+  #stick { left: 28px; bottom: 36px; width: 124px; height: 124px; }
+  #stick i { position: absolute; inset: 32px; border-radius: 50%; background: #fff7; }
+  .key { width: 46px; height: 46px; display: grid; place-items: center; font: 600 15px/1 system-ui, sans-serif; color: #fffc; }
+  .key.down { background: #fff9; color: #000; }
+  .key-a { right: 22px; bottom: 34px; width: 74px; height: 74px; font-size: 24px; border-color: #6ea0ff; }
+  .key-b { right: 106px; bottom: 26px; width: 62px; height: 62px; font-size: 21px; border-color: #6fdc8c; }
+  .key-z { right: 100px; bottom: 100px; width: 56px; height: 56px; font-size: 19px; }
+  .key-r { right: 180px; bottom: 34px; }
+  .key-start { left: 172px; bottom: 14px; font-size: 12px; }
+  .key-cu, .key-cd, .key-cl, .key-cr { width: 42px; height: 42px; border-color: #ffd84d; }
+  .key-cu { right: 60px; bottom: 244px; }
+  .key-cd { right: 60px; bottom: 166px; }
+  .key-cl { right: 101px; bottom: 205px; }
+  .key-cr { right: 19px; bottom: 205px; }
+  @media (orientation: portrait) {
+    #stick { bottom: 90px; }
+    .key-start { left: 67px; bottom: 236px; }
+  }
+  #blank { position: fixed; inset: 0 0 auto; margin: 0; padding: 1rem; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8rem; background: #000c; color: #fff; z-index: 1; }
 </style>
 </head>
 <body>
@@ -49,6 +71,7 @@
   </section>
   <p id="status" role="status">Loading the game…</p>
   <label class="check"><input type="checkbox" id="keyboard"> Player 1 uses the keyboard</label>
+  <p id="touchHelp" hidden>Without a controller, the controls are on the screen.</p>
   <p>Press a button on each controller to add its player. In the game, hold View (the two small squares) to leave, and again to come back.</p>
   <ul id="pads"></ul>
   <p class="note" id="slots"></p>
@@ -69,6 +92,7 @@
 <script src="qrcode.js"></script>
 <script src="peerjs.min.js"></script>
 <script src="pair.js"></script>
+<script src="touch.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const SAVES = ['sm64_save_file.bin', 'sm64config.txt'];
@@ -231,6 +255,26 @@ function watchSaves() {
   document.addEventListener('visibilitychange', check);
 }
 
+// Phones stop the sound of a page in the background, and may want a touch before it goes on. Sometimes they
+// say that it is running while its clock stands still, so watch the clock too
+function watchSound() {
+  let time = -1, at = 0;
+  const wake = async () => {
+    const sound = Module.SDL3?.audioContext;
+    if (!sound || document.hidden) return;
+    const now = performance.now(), stuck = sound.state === 'running' && sound.currentTime === time && now - at > 500;
+    if (sound.currentTime !== time) { time = sound.currentTime; at = now; }
+    try {
+      if (stuck) { at = now; await sound.suspend(); }
+      if (stuck || sound.state !== 'running') await sound.resume();
+    } catch { /* the next touch tries again */ }
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) Module.SDL3?.audioContext?.suspend().catch(() => {}); else wake();
+  });
+  for (const type of ['pageshow', 'focus', 'touchend', 'click', 'keydown']) addEventListener(type, wake, true);
+}
+
 // After some seconds of one plain colour, show what is known about it. The game goes on behind the text
 function watchPicture() {
   const small = document.createElement('canvas'), began = performance.now();
@@ -264,7 +308,9 @@ async function start(withRom) {
   reached('loading the game');
   closePhone();
   clearInterval(padTimer);
-  document.documentElement.requestFullscreen?.().catch(() => {}); // must come before any waiting
+  document.documentElement.requestFullscreen?.() // must come before any waiting
+    .then(() => light && screen.orientation?.lock?.('landscape')).catch(() => {});
+  if (light && !$('keyboard').checked) Touch.start();
   loadGame();
   refresh();
   await Promise.all([opening, loading]);
@@ -282,6 +328,7 @@ async function start(withRom) {
   document.body.classList.add('playing');
   $('canvas').focus();
   if (withRom) watchSaves();
+  watchSound();
   reached('starting the game');
   Module.callMain(args);
   reached('drawing the first picture');
@@ -291,7 +338,8 @@ $('play').onclick = () => start(true);
 $('test').onclick = () => start(false);
 
 // Browsers only reveal a controller after a button press
-$('keyboard').checked = !/Xbox/i.test(navigator.userAgent);
+$('keyboard').checked = !light && !/Xbox/i.test(navigator.userAgent);
+$('touchHelp').hidden = !light;
 function showPads() {
   const slots = navigator.getGamepads(), pads = [...slots].filter(Boolean);
   $('pads').replaceChildren(...pads.map(p => {
@@ -300,7 +348,7 @@ function showPads() {
     return li;
   }));
   const version = navigator.userAgent.match(/(Edg|Firefox|Chrome|Version)\/(\d+)/g)?.pop() ?? 'unknown browser';
-  $('slots').textContent = `${pads.length} connected. This browser (${version}) has room for ${slots.length} controllers.`;
+  $('slots').textContent = `${pads.length} connected.` + (slots.length ? ` This browser (${version}) has room for ${slots.length} controllers.` : '');
 }
 const padTimer = setInterval(showPads, 250);
 showPads();
