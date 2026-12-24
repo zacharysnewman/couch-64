@@ -93,11 +93,13 @@
   // sending the ROM from a phone needs https. A home network address, all digits, has none
   if (location.protocol === 'http:' && /[a-z]/i.test(location.hostname) && location.hostname !== 'localhost') location.protocol = 'https:';
 </script>
-<script src="qrcode.js"></script>
-<script src="peerjs.min.js"></script>
-<script src="pair.js"></script>
-<script src="touch.js"></script>
+<script src="qrcode.js?v=0c242712e74e"></script>
+<script src="peerjs.min.js?v=0c242712e74e"></script>
+<script src="pair.js?v=0c242712e74e"></script>
+<script src="touch.js?v=0c242712e74e"></script>
 <script>
+// Browsers keep files for hours. web.sh puts a new version here for every build, so that files of two builds never mix
+const VERSION = '?v=0c242712e74e';
 const $ = id => document.getElementById(id);
 const SAVES = ['sm64_save_file.bin', 'sm64config.txt'];
 const served = document.querySelector('meta[name=served-rom]'); // tools/couch_serve.py brings the ROM along
@@ -119,7 +121,7 @@ function refresh() {
 
 var Module = {
   canvas: $('canvas'),
-  locateFile: name => name,
+  locateFile: name => name + VERSION,
   print: text => { console.log(text); if (text.startsWith('[sound')) heard(text); else note(text); },
   printErr: text => { console.warn(text); note(text); },
   onAbort(reason) { stopped(reason); },
@@ -146,11 +148,26 @@ if (before) problem = 'Last time the browser shut the game down while ' + before
 reached('');
 addEventListener('pagehide', () => reached(''));
 
+// A page from before an update can get files from after it, which do not fit together. The new page fixes that. Tried once
+function loadAfresh() {
+  try {
+    if (sessionStorage.getItem('couch-afresh')) return false;
+    sessionStorage.setItem('couch-afresh', '1');
+  } catch { return false; }
+  problem = 'The game has been updated. Loading the new version…';
+  refresh();
+  reached('');
+  fetch(location.pathname + location.search, { cache: 'reload' }).catch(() => {}).then(() => location.reload());
+  return true;
+}
+try { if (light && !before && sessionStorage.getItem('couch-afresh')) problem = 'The game has been updated. Press Play.'; } catch { /* no storage */ }
+
 // Say what went wrong, instead of leaving a blank screen. The first reason is the real one
 let over = false;
 function stopped(reason) {
   if (over) return;
   over = true;
+  if (loading && !ready && loadAfresh()) return;
   reason += (step ? ' (while ' + step + ')' : '');
   reached('');
   document.body.classList.remove('playing');
@@ -381,9 +398,14 @@ refresh();
 
 function loadGame() {
   loading ??= new Promise((resolve, reject) => {
-    Module.onRuntimeInitialized = () => { ready = true; refresh(); resolve(); };
+    Module.onRuntimeInitialized = () => {
+      ready = true;
+      try { sessionStorage.removeItem('couch-afresh'); } catch { /* no storage */ }
+      refresh();
+      resolve();
+    };
     const script = document.createElement('script');
-    script.src = 'sm64couch.js';
+    script.src = 'sm64couch.js' + VERSION;
     script.onerror = () => reject(new Error('it could not be downloaded. Reload the page to try again.'));
     document.body.append(script);
   });
