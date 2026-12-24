@@ -73,6 +73,7 @@
   </section>
   <p id="status" role="status">Loading the game…</p>
   <label class="check"><input type="checkbox" id="keyboard"> Player 1 uses the keyboard</label>
+  <label class="check"><input type="checkbox" id="rooms"> A camera for each room (new, an experiment)</label>
   <p id="touchHelp" hidden>Without a controller, the controls are on the screen.</p>
   <p>Press a button on each controller to add its player. In the game, hold View (the two small squares) to leave, and again to come back.</p>
   <ul id="pads"></ul>
@@ -93,13 +94,13 @@
   // sending the ROM from a phone needs https. A home network address, all digits, has none
   if (location.protocol === 'http:' && /[a-z]/i.test(location.hostname) && location.hostname !== 'localhost') location.protocol = 'https:';
 </script>
-<script src="qrcode.js?v=0c242712e74e"></script>
-<script src="peerjs.min.js?v=0c242712e74e"></script>
-<script src="pair.js?v=0c242712e74e"></script>
-<script src="touch.js?v=0c242712e74e"></script>
+<script src="qrcode.js?v=09d1ce126475"></script>
+<script src="peerjs.min.js?v=09d1ce126475"></script>
+<script src="pair.js?v=09d1ce126475"></script>
+<script src="touch.js?v=09d1ce126475"></script>
 <script>
 // Browsers keep files for hours. web.sh puts a new version here for every build, so that files of two builds never mix
-const VERSION = '?v=0c242712e74e';
+const VERSION = '?v=09d1ce126475';
 const $ = id => document.getElementById(id);
 const SAVES = ['sm64_save_file.bin', 'sm64config.txt'];
 const served = document.querySelector('meta[name=served-rom]'); // tools/couch_serve.py brings the ROM along
@@ -357,6 +358,7 @@ async function start(withRom) {
   } else { args.push('--couch-no-rom'); }
   const extra = new URLSearchParams(location.search).getAll('arg'); // for development, such as ?arg=--couch&arg=4
   if (!extra.includes('--couch')) { args.push('--couch', 'auto'); if ($('keyboard').checked) args.push('--couch-keyboard'); }
+  if (!extra.includes('--couch-camera') && $('rooms').checked) args.push('--couch-camera', 'rooms');
   if (wantSounds) args.push('--couch-sounds');
   args.push(...extra);
   document.body.classList.add('playing');
@@ -380,6 +382,8 @@ $('play').onclick = () => start(true);
 $('test').onclick = () => start(false);
 
 // Browsers only reveal a controller after a button press
+try { $('rooms').checked = localStorage.getItem('couch-rooms') === '1'; } catch { /* no storage */ }
+$('rooms').onchange = e => { try { localStorage.setItem('couch-rooms', e.target.checked ? '1' : '0'); } catch { /* no storage */ } };
 $('keyboard').checked = !light && !/Xbox/i.test(navigator.userAgent);
 $('touchHelp').hidden = !light;
 function showPads() {
