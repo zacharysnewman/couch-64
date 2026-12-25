@@ -114,13 +114,13 @@
   // sending the ROM from a phone needs https. A home network address, all digits, has none
   if (location.protocol === 'http:' && /[a-z]/i.test(location.hostname) && location.hostname !== 'localhost') location.protocol = 'https:';
 </script>
-<script src="qrcode.js?v=001362a23b15"></script>
-<script src="peerjs.min.js?v=001362a23b15"></script>
-<script src="pair.js?v=001362a23b15"></script>
-<script src="touch.js?v=001362a23b15"></script>
+<script src="qrcode.js?v=c053610302e7"></script>
+<script src="peerjs.min.js?v=c053610302e7"></script>
+<script src="pair.js?v=c053610302e7"></script>
+<script src="touch.js?v=c053610302e7"></script>
 <script>
 // Browsers keep files for hours. web.sh puts a new version here for every build, so that files of two builds never mix
-const VERSION = '?v=001362a23b15';
+const VERSION = '?v=c053610302e7';
 const $ = id => document.getElementById(id);
 const SAVES = ['sm64_save_file.bin', 'sm64config.txt'];
 const served = document.querySelector('meta[name=served-rom]'); // tools/couch_serve.py brings the ROM along
@@ -176,7 +176,7 @@ function writeReport(reason, stack) {
   let now = '';
   try { now = Module.UTF8ToString(Module._couch_report()).split('\n')[0]; } catch { /* the game is not that far, or beyond asking */ }
   const memory = Module.HEAPU8 ? Math.round(Module.HEAPU8.length / 1048576) + ' MB' : '?';
-  const text = [reason, 'version 001362a23b15', navigator.userAgent,
+  const text = [reason, 'version c053610302e7', navigator.userAgent,
     `played ${started ? Math.round((Date.now() - started) / 1000) : 0} s, memory ${memory}, ${$('canvas').width}x${$('canvas').height}, ${[...navigator.getGamepads?.() ?? []].filter(Boolean).length} controllers`,
     now, ...(stack ? [String(stack).replace(/https?:\S*\/([\w.]+)(\?v=\w+)?/g, '$1').split('\n').slice(0, 16).join('\n')] : []), ...events.slice(-24), ...lines.filter(l => !l.startsWith('Loading audio'))].join('\n');
   try { localStorage.setItem('couch-report', text); } catch { /* no storage */ }
