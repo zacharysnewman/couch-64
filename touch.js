@@ -17,6 +17,7 @@ const Touch = (() => {
   const fingers = new Map(); // pointer -> 'stick' or the key under it
   const crouching = new Set(); // pointers that touched Z. It stays down until they lift, so Z to A is a long jump or a backflip
   const since = {}, keys = {};
+  let hat = false; // the key for the magic hat comes with it
   let root = null, base, knob, centre = null;
 
   // Some phones list other hardware, such as a fingerprint reader, as a controller
@@ -71,6 +72,7 @@ const Touch = (() => {
   function keyAt(x, y) {
     let best = null, least = 16;
     for (const name in keys) {
+      if (keys[name].hidden) continue;
       const r = keys[name].getBoundingClientRect();
       const d = Math.hypot(x - r.x - r.width / 2, y - r.y - r.height / 2) - r.width / 2;
       if (d < least) { least = d; best = name; }
@@ -120,11 +122,13 @@ const Touch = (() => {
     root.addEventListener('pointercancel', up);
     // No zooming, scrolling, selecting or menus from a long press
     for (const type of ['touchstart', 'touchmove', 'contextmenu', 'gesturestart']) root.addEventListener(type, e => e.preventDefault(), { passive: false });
+    keys.y.hidden = !hat;
     document.addEventListener('visibilitychange', letGo);
     document.body.append(root);
   }
 
   return {
+    showHat(on) { hat = on; if (root) keys.y.hidden = !on; },
     // Shows the controls whenever there is no real controller. Call it before the game starts
     start() {
       if (root) return;
