@@ -14,11 +14,13 @@ const Touch = (() => {
     id: 'Touch screen (STANDARD GAMEPAD Vendor: 045e Product: 02fd)', index: SLOT, mapping: 'standard', connected: false,
     timestamp: 1, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })),
   };
-  const fingers = new Map(); // pointer -> 'stick' or the key under it
+  const fingers = new Map(); // pointer -> a stick or the key under it
   const crouching = new Set(); // pointers that touched Z. It stays down until they lift, so Z to A is a long jump or a backflip
   const since = {}, keys = {};
   let hat = false; // the key for the magic hat comes with it
-  let root = null, base, knob, centre = null;
+  let orbit = false; // the second stick, which takes the place of the C keys
+  let root = null;
+  const sticks = { stick: { axis: 0 }, look: { axis: 2 } }; // each with its base, knob and centre
 
   // Some phones list other hardware, such as a fingerprint reader, as a controller
   const usable = p => p && p.connected && p.axes.length >= 2 && p.buttons.length >= 8;
@@ -54,19 +56,19 @@ const Touch = (() => {
       }
     }
   }
-  function stick(x, y) {
-    const far = Math.max(1, Math.hypot(x, y) / REACH);
-    pad.axes[0] = x / far / REACH;
-    pad.axes[1] = y / far / REACH;
+  function push(which, x, y) {
+    const far = Math.max(1, Math.hypot(x, y) / REACH), { axis, knob } = sticks[which];
+    pad.axes[axis] = x / far / REACH;
+    pad.axes[axis + 1] = y / far / REACH;
     pad.timestamp = performance.now();
     knob.style.transform = `translate(${x / far}px, ${y / far}px)`;
   }
   function letGo() {
     fingers.clear();
     crouching.clear();
-    if (root) { endStick(); for (const name in KEYS) { since[name] = 0; set(name, false); } }
+    if (root) { endStick('stick'); endStick('look'); for (const name in KEYS) { since[name] = 0; set(name, false); } }
   }
-  function endStick() { centre = null; base.style.translate = ''; stick(0, 0); }
+  function endStick(which) { sticks[which].centre = null; sticks[which].base.style.translate = ''; push(which, 0, 0); }
 
   // The nearest key, with some room around it. Fingers are not exact
   function keyAt(x, y) {
@@ -84,33 +86,46 @@ const Touch = (() => {
     const { clientX: x, clientY: y } = e, name = keyAt(x, y);
     if (name) { fingers.set(e.pointerId, name); return update(); }
     const area = root.getBoundingClientRect();
-    if (x > area.x + area.width / 2 || centre) { fingers.set(e.pointerId, null); return; }
+    const which = x > area.x + area.width / 2 ? 'look' : 'stick', at = sticks[which];
+    if (at.centre || (which === 'look' && !orbit)) { fingers.set(e.pointerId, null); return; }
     // The stick starts wherever the thumb lands
-    const r = base.getBoundingClientRect();
-    centre = [x, y];
-    base.style.translate = `${x - r.x - r.width / 2}px ${y - r.y - r.height / 2}px`;
-    fingers.set(e.pointerId, 'stick');
+    const r = at.base.getBoundingClientRect();
+    at.centre = [x, y];
+    at.base.style.translate = `${x - r.x - r.width / 2}px ${y - r.y - r.height / 2}px`;
+    fingers.set(e.pointerId, which);
   }
   function move(e) {
     if (!fingers.has(e.pointerId)) return;
-    if (fingers.get(e.pointerId) === 'stick') return stick(e.clientX - centre[0], e.clientY - centre[1]);
+    const name = fingers.get(e.pointerId), at = sticks[name];
+    if (at) { if (at.centre) push(name, e.clientX - at.centre[0], e.clientY - at.centre[1]); return; }
     fingers.set(e.pointerId, keyAt(e.clientX, e.clientY)); // a thumb can slide from one key to the next
     update();
   }
   function up(e) {
-    if (fingers.get(e.pointerId) === 'stick') endStick();
+    const name = fingers.get(e.pointerId);
+    if (sticks[name]) endStick(name);
     fingers.delete(e.pointerId);
     crouching.delete(e.pointerId);
     update();
+  }
+
+  function layout() {
+    if (!root) return;
+    keys.y.hidden = !hat;
+    for (const name of ['cu', 'cd', 'cl', 'cr']) keys[name].hidden = orbit;
+    sticks.look.base.hidden = !orbit;
   }
 
   function build() {
     root = document.createElement('div');
     root.id = 'touch';
     root.setAttribute('aria-hidden', 'true');
-    base = root.appendChild(document.createElement('div'));
-    base.id = 'stick';
-    knob = base.appendChild(document.createElement('i'));
+    for (const name in sticks) {
+      const base = sticks[name].base = root.appendChild(document.createElement('div'));
+      base.id = name;
+      base.className = 'stick';
+      sticks[name].knob = base.appendChild(document.createElement('i'));
+    }
     for (const name in KEYS) {
       const key = keys[name] = root.appendChild(document.createElement('b'));
       key.className = 'key key-' + name;
@@ -122,13 +137,14 @@ const Touch = (() => {
     root.addEventListener('pointercancel', up);
     // No zooming, scrolling, selecting or menus from a long press
     for (const type of ['touchstart', 'touchmove', 'contextmenu', 'gesturestart']) root.addEventListener(type, e => e.preventDefault(), { passive: false });
-    keys.y.hidden = !hat;
+    layout();
     document.addEventListener('visibilitychange', letGo);
     document.body.append(root);
   }
 
   return {
-    showHat(on) { hat = on; if (root) keys.y.hidden = !on; },
+    showHat(on) { hat = on; layout(); },
+    showLook(on) { letGo(); orbit = on; layout(); },
     // Shows the controls whenever there is no real controller. Call it before the game starts
     start() {
       if (root) return;

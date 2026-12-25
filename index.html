@@ -36,9 +36,11 @@
   /* on-screen controls, on top of the game */
   #touch { display: none; position: fixed; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
   body.playing.touch #touch { display: block; }
-  #stick, .key { position: absolute; box-sizing: border-box; border: 2px solid #fff8; border-radius: 50%; background: #0004; pointer-events: none; }
-  #stick { left: 28px; bottom: 36px; width: 124px; height: 124px; }
-  #stick i { position: absolute; inset: 32px; border-radius: 50%; background: #fff7; }
+  .stick, .key { position: absolute; box-sizing: border-box; border: 2px solid #fff8; border-radius: 50%; background: #0004; pointer-events: none; }
+  .stick { width: 124px; height: 124px; }
+  #stick { left: 28px; bottom: 36px; }
+  #look { right: 20px; bottom: 164px; border-color: #ffd84d; }
+  .stick i { position: absolute; inset: 32px; border-radius: 50%; background: #fff7; }
   .key { width: 46px; height: 46px; display: grid; place-items: center; font: 600 15px/1 system-ui, sans-serif; color: #fffc; }
   .key.down { background: #fff9; color: #000; }
   .key-a { right: 22px; bottom: 34px; width: 74px; height: 74px; font-size: 24px; border-color: #6ea0ff; }
@@ -87,7 +89,7 @@
   <label class="check"><input type="checkbox" id="keyboard"> Player 1 uses the keyboard</label>
   <p id="touchHelp" hidden>Without a controller, the controls are on the screen.</p>
   <p>Press a button on each controller to add its player. In the game, hold View (the two small squares) to leave, and again to come back.</p>
-  <p>Split screen for everybody, one camera that you turn with the right stick, the castle cannon and Yoshi are in the game: press R where you choose a file, or pause, then R, then Local Game.</p>
+  <p>Split screen for everybody, one camera that you turn with the right stick, the castle cannon and Yoshi are in the game: press R where you choose a file, or pause and then press R.</p>
   <ul id="pads"></ul>
   <p class="note" id="slots"></p>
 </main>
@@ -107,13 +109,13 @@
   // sending the ROM from a phone needs https. A home network address, all digits, has none
   if (location.protocol === 'http:' && /[a-z]/i.test(location.hostname) && location.hostname !== 'localhost') location.protocol = 'https:';
 </script>
-<script src="qrcode.js?v=ea28663616af"></script>
-<script src="peerjs.min.js?v=ea28663616af"></script>
-<script src="pair.js?v=ea28663616af"></script>
-<script src="touch.js?v=ea28663616af"></script>
+<script src="qrcode.js?v=ed4bcf40dd28"></script>
+<script src="peerjs.min.js?v=ed4bcf40dd28"></script>
+<script src="pair.js?v=ed4bcf40dd28"></script>
+<script src="touch.js?v=ed4bcf40dd28"></script>
 <script>
 // Browsers keep files for hours. web.sh puts a new version here for every build, so that files of two builds never mix
-const VERSION = '?v=ea28663616af';
+const VERSION = '?v=ed4bcf40dd28';
 const $ = id => document.getElementById(id);
 const SAVES = ['sm64_save_file.bin', 'sm64config.txt'];
 const served = document.querySelector('meta[name=served-rom]'); // tools/couch_serve.py brings the ROM along
@@ -169,7 +171,7 @@ function writeReport(reason, stack) {
   let now = '';
   try { now = Module.UTF8ToString(Module._couch_report()).split('\n')[0]; } catch { /* the game is not that far, or beyond asking */ }
   const memory = Module.HEAPU8 ? Math.round(Module.HEAPU8.length / 1048576) + ' MB' : '?';
-  const text = [reason, 'version ea28663616af', navigator.userAgent,
+  const text = [reason, 'version ed4bcf40dd28', navigator.userAgent,
     `played ${started ? Math.round((Date.now() - started) / 1000) : 0} s, memory ${memory}, ${$('canvas').width}x${$('canvas').height}, ${[...navigator.getGamepads?.() ?? []].filter(Boolean).length} controllers`,
     now, ...(stack ? [String(stack).replace(/https?:\S*\/([\w.]+)(\?v=\w+)?/g, '$1').split('\n').slice(0, 16).join('\n')] : []), ...events.slice(-24), ...lines.filter(l => !l.startsWith('Loading audio'))].join('\n');
   try { localStorage.setItem('couch-report', text); } catch { /* no storage */ }
@@ -455,6 +457,7 @@ $('test').onclick = () => start(false);
 $('keyboard').checked = !light && !/Xbox/i.test(navigator.userAgent);
 $('touchHelp').hidden = !light;
 Module.onMagicHat = on => Touch.showHat(!!on);
+Module.onOrbit = on => Touch.showLook(!!on);
 function showPads() {
   const slots = navigator.getGamepads(), pads = [...slots].filter(Boolean);
   $('pads').replaceChildren(...pads.map(p => {
