@@ -6,7 +6,7 @@ const Touch = (() => {
   const HOLD = 80; // a quick tap lasts at least this long, so that the game sees it (ms)
   // name: [text, button in the standard layout] or [text, axis, direction]
   const KEYS = {
-    a: ['A', 0], b: ['B', 2], z: ['Z', 6], r: ['R', 7], y: ['Hat', 3], start: ['Start', 9],
+    a: ['Jump', 0], b: ['Hit', 2], z: ['Crouch', 6], r: ['Camera', 7], y: ['Hat', 3], start: ['Pause', 9],
     cu: ['▲', 3, -1], cd: ['▼', 3, 1], cl: ['◀', 2, -1], cr: ['▶', 2, 1],
   };
   const real = navigator.getGamepads.bind(navigator);
@@ -109,6 +109,12 @@ const Touch = (() => {
     update();
   }
 
+  function say(name) {
+    const text = KEYS[name][0];
+    keys[name].textContent = text + (KEYS[name][2] ? '\ufe0e' : ''); // plain arrows, not emoji
+    keys[name].classList.toggle('long', text.length > 4);
+    keys[name].classList.toggle('idle', !text);
+  }
   function layout() {
     if (!root) return;
     keys.y.hidden = !hat;
@@ -129,7 +135,7 @@ const Touch = (() => {
     for (const name in KEYS) {
       const key = keys[name] = root.appendChild(document.createElement('b'));
       key.className = 'key key-' + name;
-      key.textContent = KEYS[name][0] + (KEYS[name][2] ? '\ufe0e' : ''); // plain arrows, not emoji
+      say(name);
     }
     root.addEventListener('pointerdown', down);
     root.addEventListener('pointermove', move);
@@ -144,6 +150,9 @@ const Touch = (() => {
 
   return {
     showHat(on) { hat = on; layout(); },
+    // The game says what a key does at the moment
+    word(name, text) { KEYS[name][0] = text; if (root) say(name); },
+    get on() { return pad.connected; },
     showLook(on) { letGo(); orbit = on; layout(); },
     // Shows the controls whenever there is no real controller. Call it before the game starts
     start() {
