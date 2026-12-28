@@ -5,34 +5,58 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:,">
-<title>sm64-couch</title>
+<title>Super Couch 64</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #10131a; color: #e8eaf0; font: 16px/1.5 system-ui, sans-serif; }
-  #start { max-width: 34rem; margin: 0 auto; padding: 12vh 1.5rem 2rem; }
-  h1 { font-size: 1.6rem; margin: 0 0 1.5rem; }
-  p { margin: 0 0 1rem; }
-  .note { color: #a4abbb; font-size: .9rem; }
-  button, .file { display: inline-block; font: inherit; padding: .6rem 1.1rem; border: 1px solid #4a5368; border-radius: .4rem; background: #1d2330; color: inherit; cursor: pointer; }
-  button.main { background: #2f6fed; border-color: #2f6fed; }
-  button:disabled { opacity: .45; cursor: default; }
-  button:focus-visible, input:focus-visible + .file { outline: 2px solid #9dbdff; outline-offset: 2px; }
-  input[type=file] { position: absolute; opacity: 0; width: 1px; }
-  .row { display: flex; flex-wrap: wrap; gap: .75rem; margin: 0 0 1.5rem; }
-  .check { display: block; margin: 0 0 1rem; }
-  #phone { margin: 0 0 1.5rem; }
-  #phone canvas { display: block; border-radius: .4rem; margin: 0 0 .75rem; max-width: 100%; }
-  .code { font: 600 1.2rem/1.5 ui-monospace, monospace; letter-spacing: .05em; }
-  input[type=text] { font: inherit; padding: .6rem .8rem; border: 1px solid #4a5368; border-radius: .4rem; background: #10131a; color: inherit; width: 14rem; max-width: 100%; }
+  /* Chango, (c) 2011 Fontstage, SIL Open Font License 1.1, only the letters used here */
+  @font-face { font-family: Chango; src: url(data:font/woff2;base64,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) format('woff2'); }
+  :root { --wall: #4a2a63; --floor: #2f1944; --ink: #2b1240; --screen: #5ec8f2; --couch: #f0a52e; --seam: #c97a16; --cream: #fff4d9; --play: #ffd83d; }
+  html, body { margin: 0; height: 100%; background: var(--wall); color: var(--ink); font: 600 1rem/1.4 system-ui, sans-serif; }
+  body.playing { background: #000; }
   [hidden] { display: none !important; }
-  ul { padding-left: 1.2rem; margin: 0 0 1.5rem; }
+  /* The living room, from behind the couch: the TV has the menu, and everybody who joined sits in front of it */
+  .room { box-sizing: border-box; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 1.5rem; padding-top: clamp(.75rem, 5vh, 4rem); overflow: hidden; background: linear-gradient(var(--wall) 78%, var(--floor) 78%); }
+  .tv { box-sizing: border-box; margin: auto 1rem; width: min(46rem, 100% - 1.5rem); min-height: min(56vh, 27rem); padding: clamp(1rem, 3.5vh, 2.25rem) clamp(1rem, 4vw, 3rem); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(.7rem, 2.4vh, 1.4rem); text-align: center; background: var(--screen); border: clamp(8px, 1.6vmin, 16px) solid var(--ink); border-radius: clamp(20px, 4vmin, 40px); }
+  .tv p { margin: 0; max-width: 30rem; text-wrap: balance; }
+  h1 { margin: 0; font: 400 clamp(2.4rem, min(10.5vw, 13vh), 5.6rem)/.92 Chango, system-ui, sans-serif; color: var(--cream); -webkit-text-stroke: .16em var(--ink); paint-order: stroke fill; text-shadow: 0 .09em 0 var(--ink); }
+  #start h1, .big { white-space: nowrap; }
+  h1 span { display: block; font-size: .52em; }
+  #sender h1 { font-size: clamp(1.8rem, 8vw, 3rem); }
+  button, .file { display: inline-block; font: inherit; border: 0; background: none; color: inherit; cursor: pointer; }
+  .big { font: 400 clamp(1.2rem, min(4.4vh, 6vw), 1.9rem)/1 Chango, system-ui, sans-serif; padding: .6em 1.3em .65em; border-radius: 999px; background: var(--play); box-shadow: 0 .22em 0 var(--ink); }
+  .big:active { transform: translateY(.14em); box-shadow: 0 .08em 0 var(--ink); }
+  .small { padding: .35rem .5rem; text-decoration: underline; text-underline-offset: .2em; }
+  .big:focus-visible, .small:focus-visible, input:focus-visible + .file, summary:focus-visible { outline: 4px solid var(--cream); outline-offset: 3px; border-radius: 999px; }
+  input[type=file] { position: absolute; opacity: 0; width: 1px; }
+  .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1rem; }
+  .row:has(.big) { flex-direction: column; align-items: center; gap: .9rem; }
+  #phone { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1rem 1.5rem; }
+  #phone canvas { width: min(13rem, 38vh); height: auto; border-radius: .6rem; }
+  #phone div { max-width: 17rem; text-align: left; }
+  #phone p + p { margin-top: .6rem; }
+  .code { display: block; white-space: nowrap; font: 700 1.15rem/1.4 ui-monospace, monospace; }
+  input[type=text] { font: inherit; padding: .6rem .8rem; border: 3px solid var(--ink); border-radius: .7rem; background: var(--cream); color: inherit; width: 14rem; max-width: 100%; }
+  details { max-width: 100%; text-align: left; }
+  summary { cursor: pointer; }
+  #couch { width: min(60rem, 100% - 1.5rem); flex: none; }
+  #heads { position: relative; z-index: 0; display: grid; grid-template-columns: repeat(8, 1fr); height: clamp(2rem, min(11vh, 9.5vw), 5.5rem); padding: 0 3%; }
+  .head { align-self: end; justify-self: center; box-sizing: border-box; height: 100%; aspect-ratio: 1; margin-bottom: clamp(-1rem, -1.3vw, -.2rem); display: grid; place-items: center; position: relative; isolation: isolate; font: 400 clamp(.95rem, min(4vh, 4vw), 1.8rem)/1 Chango, system-ui, sans-serif; transform-origin: bottom; animation: sit .28s cubic-bezier(.3, 1.6, .6, 1); }
+  .head::before, .head::after { content: ''; position: absolute; z-index: -1; border-radius: 999px; background: var(--who); inset: 0; }
+  .head::before { inset: 42% -9% 28%; filter: brightness(.78); }
+  @keyframes sit { from { transform: translateY(100%); } }
+  #back { position: relative; z-index: 1; box-sizing: border-box; min-height: clamp(3.6rem, 17vh, 8.5rem); display: grid; place-items: center; padding: .6rem 1rem; text-align: center; border-radius: 2rem 2rem 0 0; box-shadow: inset 0 .5rem 0 #ffc766, inset 0 -.5rem 0 var(--seam); background: repeating-linear-gradient(90deg, transparent 0 calc(12.5% - 3px), var(--seam) calc(12.5% - 3px) 12.5%) var(--couch); }
+  #back > * { background: var(--couch); padding: .2rem .8rem; border-radius: 999px; }
+  .check { cursor: pointer; }
+  .check input { width: 1.1rem; height: 1.1rem; margin: 0 .3rem 0 0; vertical-align: -.15rem; accent-color: var(--ink); }
+  @media (max-height: 480px) { .tv { min-height: 0; padding-block: .8rem; } .room { gap: .4rem; } h1 span { display: inline; font-size: 1em; } }
+  @media (prefers-reduced-motion: reduce) { .head { animation: none; } }
   #canvas { display: none; position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; outline: none; }
   body.playing #start { display: none; }
   body.playing #canvas { display: block; }
-  #loading { display: none; position: fixed; inset: 0; z-index: 2; place-content: center; justify-items: center; gap: .9rem; background: #10131a; }
+  #loading { display: none; position: fixed; inset: 0; z-index: 2; place-content: center; justify-items: center; gap: .9rem; background: var(--wall); color: var(--cream); }
   body.loading #loading { display: grid; }
-  #loading p { margin: 0; color: #a4abbb; }
-  #bar { width: min(20rem, 70vw); height: .6rem; border-radius: .3rem; background: #262d3d; overflow: hidden; }
-  #bar i { display: block; height: 100%; width: 100%; background: #2f6fed; transform: scaleX(0); transform-origin: left; transition: transform .15s linear; }
+  #loading p { margin: 0; font: 400 1.4rem/1 Chango, system-ui, sans-serif; }
+  #bar { width: min(20rem, 70vw); height: 1rem; border-radius: 1rem; background: var(--floor); overflow: hidden; }
+  #bar i { display: block; height: 100%; width: 100%; background: var(--play); transform: scaleX(0); transform-origin: left; transition: transform .15s linear; }
   /* on-screen controls, on top of the game */
   #touch { display: none; position: fixed; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
   body.playing.touch #touch { display: block; }
@@ -70,40 +94,46 @@
 </style>
 </head>
 <body>
-<main id="start">
-  <h1>Super Mario 64 couch co-op</h1>
-  <p id="romHelp">Choose your own Super Mario 64 ROM (US version, <code>.z64</code>). It is kept in this browser and never uploaded.</p>
-  <div class="row">
-    <button class="main" id="play" disabled>Play</button>
-    <label id="romPick"><input type="file" id="rom" accept=".z64"><span class="file" id="romName">Choose ROM</span></label>
-    <button id="byPhone" hidden>Send it from a phone</button>
-    <button id="forget" hidden>Forget the ROM</button>
-    <button id="test">Try the test level</button>
+<main id="start" class="room">
+  <div class="tv">
+    <h1><span>Super</span> Couch 64</h1>
+    <button class="big" id="play" hidden>Play</button>
+    <p id="romHelp" hidden>Choose your US Super Mario 64 ROM (.z64). It stays in this browser.</p>
+    <div class="row" id="romRow">
+      <label id="romPick"><input type="file" id="rom" accept=".z64"><span class="file" id="romName">Choose ROM</span></label>
+      <button class="small" id="byPhone" hidden>Send from phone</button>
+      <button class="small" id="forget" hidden>Remove ROM</button>
+    </div>
+    <section id="phone" hidden>
+      <canvas id="qr" role="img" aria-label="QR code that opens the page for sending the ROM"></canvas>
+      <div>
+        <p>Scan with the phone that has your ROM, on the same Wi-Fi.</p>
+        <p>Or open <b id="sendPage"></b> and enter <span class="code" id="codeText"></span></p>
+      </div>
+    </section>
+    <p id="status" role="status"></p>
+    <details id="report" hidden>
+      <summary>Crash report</summary>
+      <button class="small" id="copyReport">Copy</button>
+      <pre id="reportText"></pre>
+    </details>
   </div>
-  <section id="phone" hidden>
-    <p>Scan this with the phone or tablet that has your ROM, on the same Wi-Fi:</p>
-    <canvas id="qr" role="img" aria-label="QR code that opens the page for sending the ROM"></canvas>
-    <p>Or open <b id="sendPage"></b> on a computer and enter <span class="code" id="codeText"></span></p>
-  </section>
-  <p id="status" role="status">Loading the game…</p>
-  <details id="report" hidden>
-    <summary>What happened, for a bug report</summary>
-    <button id="copyReport">Copy it</button>
-    <pre id="reportText"></pre>
-  </details>
-  <label class="check"><input type="checkbox" id="keyboard"> Player 1 uses the keyboard</label>
-  <p id="touchHelp" hidden>Without a controller, the controls are on the screen.</p>
-  <p>Press a button on each controller to add its player. In the game, hold View (the two small squares) to leave, and again to come back.</p>
-  <p>Split screen for everybody, one camera that you turn with the right stick, the castle cannon and Yoshi are in the game: press R where you choose a file, or pause and then press R.</p>
-  <ul id="pads"></ul>
-  <p class="note" id="slots"></p>
+  <div id="couch">
+    <div id="heads" role="img"></div>
+    <div id="back">
+      <span id="joinHelp"></span>
+      <label class="check" id="keyboardRow" hidden><input type="checkbox" id="keyboard"> Keyboard plays too</label>
+    </div>
+  </div>
 </main>
-<main id="sender" hidden>
-  <h1>Send your ROM to the game</h1>
-  <p>Choose your Super Mario 64 ROM (US version, <code>.z64</code>). It goes straight to the screen that shows the code, not to a website.</p>
-  <p id="codeRow"><label>Code on the screen<br><input type="text" id="code" autocapitalize="none" autocomplete="off" spellcheck="false"></label></p>
-  <div class="row"><label><input type="file" id="sendRom"><span class="file">Choose ROM and send</span></label></div>
-  <p id="sendStatus" role="status"></p>
+<main id="sender" class="room" hidden>
+  <div class="tv">
+    <h1>Send your ROM</h1>
+    <p>Choose your US Super Mario 64 ROM (.z64). It goes straight to the game's screen.</p>
+    <p id="codeRow"><label>Code on the screen<br><input type="text" id="code" autocapitalize="none" autocomplete="off" spellcheck="false"></label></p>
+    <label><input type="file" id="sendRom"><span class="file big">Choose ROM</span></label>
+    <p id="sendStatus" role="status"></p>
+  </div>
 </main>
 <canvas id="canvas" tabindex="-1"></canvas>
 <div id="loading"><p>Loading…</p><div id="bar" role="progressbar" aria-label="Loading the game" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
@@ -114,32 +144,39 @@
   // sending the ROM from a phone needs https. A home network address, all digits, has none
   if (location.protocol === 'http:' && /[a-z]/i.test(location.hostname) && location.hostname !== 'localhost') location.protocol = 'https:';
 </script>
-<script src="qrcode.js?v=5ad9ce8a89e3"></script>
-<script src="peerjs.min.js?v=5ad9ce8a89e3"></script>
-<script src="pair.js?v=5ad9ce8a89e3"></script>
-<script src="touch.js?v=5ad9ce8a89e3"></script>
+<script src="qrcode.js?v=69fa1a3312b0"></script>
+<script src="peerjs.min.js?v=69fa1a3312b0"></script>
+<script src="pair.js?v=69fa1a3312b0"></script>
+<script src="touch.js?v=69fa1a3312b0"></script>
 <script>
 // Browsers keep files for hours. web.sh puts a new version here for every build, so that files of two builds never mix
-const VERSION = '?v=5ad9ce8a89e3';
+const VERSION = '?v=69fa1a3312b0';
 const $ = id => document.getElementById(id);
 const SAVES = ['sm64_save_file.bin', 'sm64config.txt'];
 const served = document.querySelector('meta[name=served-rom]'); // tools/couch_serve.py brings the ROM along
 // Phones shut down a heavy page while the file picker is open, so there the game loads only when it is started
 const light = navigator.maxTouchPoints > 1 && !/Xbox|Windows|CrOS/i.test(navigator.userAgent);
-let loading = null;
+let loading = null, over = false, padTimer = null;
 let rom = null, ready = false, problem = '', waiting = '', stopWaiting = null;
 
 // The game uses fast maths that Safari has since 16.4, and Chrome and Edge since 91
 const modern = WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]));
 if (!modern) problem = 'This browser is too old for the game. On an iPhone or iPad it needs iOS 16.4 or later.';
 
+let begun = false; // the game has one start. After that it takes a new page
 function refresh() {
-  const can = !modern ? false : ready || (light && !loading);
-  $('play').disabled = !(can && rom);
-  $('test').disabled = !can;
-  $('status').textContent = problem || waiting || (!ready && (!light || loading) ? 'Loading the game…' : served && !rom ? 'Loading the ROM…' : 'Ready.');
+  const again = begun && over, none = !rom && !again;
+  $('play').textContent = again ? 'Reload' : 'Play';
+  $('play').hidden = !modern || none;
+  $('romHelp').hidden = !!(rom || served || again || problem || !$('phone').hidden);
+  $('romRow').hidden = !modern || again || !!(served && !rom && !problem);
+  $('romName').className = 'file ' + (rom ? 'small' : 'big');
+  $('romName').textContent = rom ? 'Change ROM' : 'Choose ROM';
+  $('forget').hidden = !rom;
+  $('byPhone').hidden = !!rom || !!served || !Pair.supported() || !$('phone').hidden;
+  $('status').textContent = problem || waiting || (served && !rom && !again ? 'Loading the ROM…' : '');
+  $('status').hidden = !$('status').textContent;
 }
-
 var Module = {
   canvas: $('canvas'),
   locateFile: name => name + VERSION,
@@ -176,7 +213,7 @@ function writeReport(reason, stack) {
   let now = '';
   try { now = Module.UTF8ToString(Module._couch_report()).split('\n')[0]; } catch { /* the game is not that far, or beyond asking */ }
   const memory = Module.HEAPU8 ? Math.round(Module.HEAPU8.length / 1048576) + ' MB' : '?';
-  const text = [reason, 'version 5ad9ce8a89e3', navigator.userAgent,
+  const text = [reason, 'version 69fa1a3312b0', navigator.userAgent,
     `played ${started ? Math.round((Date.now() - started) / 1000) : 0} s, memory ${memory}, ${$('canvas').width}x${$('canvas').height}, ${[...navigator.getGamepads?.() ?? []].filter(Boolean).length} controllers`,
     now, ...(stack ? [String(stack).replace(/https?:\S*\/([\w.]+)(\?v=\w+)?/g, '$1').split('\n').slice(0, 16).join('\n')] : []), ...events.slice(-24), ...lines.filter(l => !l.startsWith('Loading audio'))].join('\n');
   try { localStorage.setItem('couch-report', text); } catch { /* no storage */ }
@@ -218,7 +255,6 @@ function loadAfresh() {
 try { if (light && !before && sessionStorage.getItem('couch-afresh')) problem = 'The game has been updated. Press Play.'; } catch { /* no storage */ }
 
 // Say what went wrong, instead of leaving a blank screen. The first reason is the real one
-let over = false;
 function stopped(reason, stack) {
   if (over) return;
   over = true;
@@ -229,11 +265,12 @@ function stopped(reason, stack) {
   reached('');
   document.body.classList.remove('playing', 'loading');
   problem = 'The game stopped: ' + reason;
+  padTimer ??= setInterval(showPads, 50);
   refresh();
 }
 addEventListener('error', e => { if (e.message) stopped(e.message, e.error?.stack); });
 addEventListener('unhandledrejection', e => stopped(e.reason?.message ?? e.reason, e.reason?.stack));
-$('canvas').addEventListener('webglcontextlost', () => stopped('the browser took the graphics away. Reload the page to go on.'));
+$('canvas').addEventListener('webglcontextlost', () => stopped('the browser took the graphics away.'));
 
 // The ROM and the saves are kept in this browser. Without storage, as in a private window, the game still runs
 const store = new Promise(resolve => {
@@ -259,10 +296,8 @@ const recall = name => stored('readonly', files => files.get(name));
 const keep = (name, data) => stored('readwrite', files => files.put(data, name));
 const forget = name => stored('readwrite', files => files.delete(name));
 
-function useRom(data, name) {
+function useRom(data) {
   rom = data;
-  $('romName').textContent = name;
-  $('forget').hidden = false;
   closePhone();
   refresh();
 }
@@ -287,26 +322,23 @@ function openPhone() {
     if (done) return;
     done = true;
     stopWaiting = null; // it hangs up by itself, after telling the phone
-    useRom(data, 'Choose another ROM');
+    useRom(data);
     keep('rom', data);
   }, text => { if (!done) { waiting = text; refresh(); } });
   refresh();
 }
 $('byPhone').onclick = openPhone;
-$('byPhone').hidden = !Pair.supported() || !!served;
 $('rom').onchange = async e => {
   const file = e.target.files[0];
   if (!file) return;
   problem = '';
-  useRom(new Uint8Array(await file.arrayBuffer()), file.name);
+  useRom(new Uint8Array(await file.arrayBuffer()));
   keep('rom', rom);
 };
 $('forget').onclick = async () => {
   await forget('rom');
   rom = null;
   $('rom').value = '';
-  $('romName').textContent = 'Choose ROM';
-  $('forget').hidden = true;
   refresh();
 };
 
@@ -314,16 +346,15 @@ const saves = {};
 const opening = (async () => {
   for (const name of SAVES) saves[name] = await recall(name);
   const old = await recall('rom');
-  if (old) return useRom(old, 'Choose another ROM');
-  if (!served) { if (/Xbox/i.test(navigator.userAgent) && !$('byPhone').hidden) openPhone(); return; }
+  if (old) return useRom(old);
+  if (!served) { if (/Xbox/i.test(navigator.userAgent) && Pair.supported()) openPhone(); return; }
   try {
     const answer = await fetch(served.content);
     if (!answer.ok) throw new Error(answer.status);
-    useRom(new Uint8Array(await answer.arrayBuffer()), 'Choose another ROM');
+    useRom(new Uint8Array(await answer.arrayBuffer()));
     keep('rom', rom);
   } catch (e) { problem = 'The ROM did not arrive (' + e.message + '). Reload the page to try again.'; refresh(); }
 })();
-if (served) $('romHelp').textContent = 'The ROM comes from your computer over the home network, and is kept in this browser.';
 
 // The game writes its files in memory. Copy them out when they change
 function watchSaves() {
@@ -359,6 +390,8 @@ function watchSound() {
       if (stuck || sound.state !== 'running') await sound.resume();
     } catch { /* the next touch tries again */ }
   };
+  // Whoever started with a controller may never touch or click
+  setInterval(() => { if (Module.SDL3?.audioContext?.state === 'suspended' && pads().some(p => p.buttons.some(b => b.pressed))) wake(); }, 250);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) Module.SDL3?.audioContext?.suspend().catch(() => {}); else wake();
   });
@@ -401,15 +434,17 @@ function showLoading(part) {
 const painted = () => new Promise(resolve => { setTimeout(resolve, 200); requestAnimationFrame(() => requestAnimationFrame(resolve)); });
 
 async function start(withRom) {
-  $('play').disabled = $('test').disabled = true;
+  if (begun) return;
+  begun = true;
+  const keyboard = keyboardPlays();
   problem = '';
-  over = false;
   reached('loading the game');
   closePhone();
   clearInterval(padTimer);
+  padTimer = null;
   document.documentElement.requestFullscreen?.() // must come before any waiting
     .then(() => light && screen.orientation?.lock?.('landscape')).catch(() => {});
-  if (light && !$('keyboard').checked) Touch.start();
+  if (light) Touch.start();
   share = 0;
   const base = ready ? .05 : .5;
   showLoading(.02);
@@ -427,7 +462,7 @@ async function start(withRom) {
     for (const name of SAVES) if (saves[name]) Module.FS.writeFile('/save/' + name, saves[name]);
   } else { args.push('--couch-no-rom'); }
   const extra = new URLSearchParams(location.search).getAll('arg'); // for development, such as ?arg=--couch&arg=4
-  if (!extra.includes('--couch')) { args.push('--couch', 'auto'); if ($('keyboard').checked) args.push('--couch-keyboard'); }
+  if (!extra.includes('--couch')) { args.push('--couch', 'auto'); if (keyboard) args.push('--couch-keyboard'); }
   if (wantSounds) args.push('--couch-sounds');
   args.push(...extra);
   document.body.classList.add('playing');
@@ -452,30 +487,58 @@ if (new URLSearchParams(location.search).has('stats')) {
   Module.onStats = (fps, speed, tick, draw, scale, sound) => {
     const c = $('canvas');
     $('stats').hidden = false;
-    $('stats').textContent = `${fps.toFixed(0)} pictures/s, game speed ${speed.toFixed(0)}%, game ${tick.toFixed(1)} ms, drawing ${draw.toFixed(1)} ms, ${c.width}x${c.height} (${scale * 100}%), ${sound} ms of sound waiting`;
+    $('stats').textContent = `${fps.toFixed(0)} pictures/s, game speed ${speed.toFixed(0)}%, game ${tick.toFixed(1)} ms, drawing ${draw.toFixed(1)} ms, ${c.width}x${c.height} (${scale * 100}%), ${sound} ms of sound waiting, ${pads().length} of ${navigator.getGamepads().length} controllers`;
   };
 }
-$('play').onclick = () => start(true);
-$('test').onclick = () => start(false);
-
-// Browsers only reveal a controller after a button press
-$('keyboard').checked = !light && !/Xbox/i.test(navigator.userAgent);
-$('touchHelp').hidden = !light;
+// Play, Enter on a keyboard and Start on any controller all do the same
+function go() {
+  if (begun && over) return location.reload();
+  if (begun || !$('sender').hidden || !modern) return;
+  if (rom) return start(true);
+  if (!served) $('rom').focus();
+}
+$('play').onclick = go;
+addEventListener('keydown', e => { if (e.key === 'Enter' && !e.repeat && !document.body.classList.contains('playing') && !e.target.closest?.('button, input, summary, a')) go(); });
 Module.onMagicHat = on => Touch.showHat(!!on);
 Module.onKey = (name, text) => Touch.word(name, text);
 Module.isTouch = () => Touch.on;
 Module.onOrbit = on => Touch.showLook(!!on);
+
+// Who sits on the couch? Browsers only reveal a controller after a button press, and that takes a seat.
+// The keyboard has one while there is no controller, and next to controllers for whoever ticks the box
+const SEATS = ['#ff4040', '#40e040', '#50a0ff', '#b868ff', '#ffe830', '#ff9020', '#30f0e8', '#ff90d8']; // as in couch_who_color
+const desk = !light && !/Xbox/i.test(navigator.userAgent) && matchMedia('(any-hover: hover)').matches, opened = performance.now(), held = {};
+function pads() { return [...navigator.getGamepads?.() ?? []].filter(p => p?.connected); }
+function keyboardPlays() { return desk && (!pads().length || $('keyboard').checked); }
+let seated = '';
 function showPads() {
-  const slots = navigator.getGamepads(), pads = [...slots].filter(Boolean);
-  $('pads').replaceChildren(...pads.map(p => {
-    const li = document.createElement('li');
-    li.textContent = p.id.replace(/\s*\(.*\)$/, '') + (p.mapping === 'standard' ? '' : ' (unusual layout, buttons may be mixed up)');
-    return li;
-  }));
-  const version = navigator.userAgent.match(/(Edg|Firefox|Chrome|Version)\/(\d+)/g)?.pop() ?? 'unknown browser';
-  $('slots').textContent = `${pads.length} connected.` + (slots.length ? ` This browser (${version}) has room for ${slots.length} controllers.` : '');
+  const all = pads(), players = Math.min(8, all.length + (keyboardPlays() || (light && !all.length) ? 1 : 0));
+  const odd = all.find(p => p.mapping !== 'standard'), look = [players, all.length > 0, !!odd, !!rom].join();
+  if (look !== seated) {
+    seated = look;
+    const heads = $('heads');
+    while (heads.children.length > players) heads.lastChild.remove();
+    while (heads.children.length < players) {
+      const head = document.createElement('div'), n = heads.children.length;
+      head.className = 'head';
+      head.style.setProperty('--who', SEATS[n]);
+      head.textContent = n + 1;
+      heads.append(head);
+    }
+    heads.setAttribute('aria-label', players === 1 ? '1 player' : players + ' players');
+    $('joinHelp').textContent = odd ? 'One controller has an unusual layout, so its buttons may be mixed up.' : all.length && rom ? 'Press Start to play' : 'Press any button on a controller to join';
+    $('keyboardRow').hidden = !desk || !all.length;
+  }
+  let pressed = false;
+  for (const p of all) {
+    const down = !!p.buttons[9]?.pressed;
+    // the press that reveals a controller counts too, but not one from before this page, such as from the game
+    if (down && !(held[p.index] ?? performance.now() - opened < 1000)) pressed = true;
+    held[p.index] = down;
+  }
+  if (pressed) go();
 }
-const padTimer = setInterval(showPads, 250);
+padTimer = $('sender').hidden ? setInterval(showPads, 50) : null;
 showPads();
 refresh();
 
@@ -497,6 +560,7 @@ function loadGame() {
 // The same page, on the phone: it only sends, so it does not load the game
 function startSender(code) {
   clearInterval(padTimer);
+  padTimer = null;
   closePhone();
   $('start').hidden = true;
   $('sender').hidden = false;
@@ -521,6 +585,7 @@ function startSender(code) {
 }
 const sending = location.hash.match(/^#send(?:=([a-z]*))?$/);
 if (sending) startSender(sending[1] ?? ''); else if (!light) loadGame();
+if (new URLSearchParams(location.search).has('test')) start(false); // the test level, which takes no ROM
 addEventListener('hashchange', () => location.reload());
 </script>
 </body>
