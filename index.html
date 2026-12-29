@@ -89,6 +89,7 @@
   }
   #sounds { position: fixed; left: 0; top: 20%; padding: .3rem .5rem; font: .8rem/1.3 monospace; white-space: pre; background: #000a; color: #fff; z-index: 1; pointer-events: none; }
   #stats { position: fixed; left: 0; bottom: 0; padding: .2rem .5rem; font-size: 1rem; background: #000a; color: #fff; z-index: 1; pointer-events: none; }
+  #kept { font-size: .8rem; }
   #reportText { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .7rem; line-height: 1.3; }
   #blank { position: fixed; inset: 0 0 auto; margin: 0; padding: 1rem; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8rem; background: #000c; color: #fff; z-index: 1; }
 </style>
@@ -112,6 +113,7 @@
       </div>
     </section>
     <p id="status" role="status"></p>
+    <p id="kept" hidden></p>
     <details id="report" hidden>
       <summary>Crash report</summary>
       <button class="small" id="copyReport">Copy</button>
@@ -144,13 +146,13 @@
   // sending the ROM from a phone needs https. A home network address, all digits, has none
   if (location.protocol === 'http:' && /[a-z]/i.test(location.hostname) && location.hostname !== 'localhost') location.protocol = 'https:';
 </script>
-<script src="qrcode.js?v=be5a7726101f"></script>
-<script src="peerjs.min.js?v=be5a7726101f"></script>
-<script src="pair.js?v=be5a7726101f"></script>
-<script src="touch.js?v=be5a7726101f"></script>
+<script src="qrcode.js?v=59a547c51b30"></script>
+<script src="peerjs.min.js?v=59a547c51b30"></script>
+<script src="pair.js?v=59a547c51b30"></script>
+<script src="touch.js?v=59a547c51b30"></script>
 <script>
 // Browsers keep files for hours. web.sh puts a new version here for every build, so that files of two builds never mix
-const VERSION = '?v=be5a7726101f';
+const VERSION = '?v=59a547c51b30';
 const $ = id => document.getElementById(id);
 const SAVES = ['sm64_save_file.bin', 'sm64config.txt'];
 const served = document.querySelector('meta[name=served-rom]'); // tools/couch_serve.py brings the ROM along
@@ -213,7 +215,7 @@ function writeReport(reason, stack) {
   let now = '';
   try { now = Module.UTF8ToString(Module._couch_report()).split('\n')[0]; } catch { /* the game is not that far, or beyond asking */ }
   const memory = Module.HEAPU8 ? Math.round(Module.HEAPU8.length / 1048576) + ' MB' : '?';
-  const text = [reason, 'version be5a7726101f', navigator.userAgent,
+  const text = [reason, 'version 59a547c51b30', navigator.userAgent,
     `played ${started ? Math.round((Date.now() - started) / 1000) : 0} s, memory ${memory}, ${$('canvas').width}x${$('canvas').height}, ${[...navigator.getGamepads?.() ?? []].filter(Boolean).length} controllers`,
     now, ...(stack ? [String(stack).replace(/https?:\S*\/([\w.]+)(\?v=\w+)?/g, '$1').split('\n').slice(0, 16).join('\n')] : []), ...events.slice(-24), ...lines.filter(l => !l.startsWith('Loading audio'))].join('\n');
   try { localStorage.setItem('couch-report', text); } catch { /* no storage */ }
@@ -286,7 +288,7 @@ async function stored(mode, act) {
   if (!db) return null;
   return new Promise(resolve => {
     try {
-      const tx = db.transaction('files', mode), request = act(tx.objectStore('files'));
+      const tx = db.transaction('files', mode, { durability: 'strict' }), request = act(tx.objectStore('files'));
       tx.oncomplete = () => resolve(request.result ?? null);
       tx.onerror = tx.onabort = () => resolve(null);
     } catch { resolve(null); }
@@ -294,6 +296,36 @@ async function stored(mode, act) {
 }
 const recall = name => stored('readonly', files => files.get(name));
 const keep = (name, data) => stored('readwrite', files => files.put(data, name));
+// Browsers may throw away what a page stores, unless it asked them not to
+async function keepRom(data) {
+  romLost = await keep('rom', data) === null;
+  await navigator.storage?.persist?.().catch(() => {});
+  showKept();
+}
+// What became of it: visits are counted in three places, to see whether a browser clears one of them or everything on closing
+let romLost = false, visits = null;
+async function countVisit() {
+  const read = text => { try { const v = JSON.parse(text); return v?.count ? v : null; } catch { return null; } };
+  let inPage = null;
+  try { inPage = read(localStorage.getItem('couch-visits')); } catch { /* no storage */ }
+  const inCookie = read(decodeURIComponent(document.cookie.match(/(?:^|; )couch-visits=([^;]*)/)?.[1] ?? '')), inFiles = await recall('visits');
+  const known = [inFiles, inPage, inCookie].filter(Boolean).sort((a, b) => b.count - a.count)[0];
+  visits = { ...(known ?? { count: 0, since: Date.now() }), dropped: !!known && !inFiles };
+  const now = { count: visits.count + 1, since: visits.since }, text = JSON.stringify(now);
+  visits.count = now.count;
+  try { localStorage.setItem('couch-visits', text); } catch { /* no storage */ }
+  document.cookie = 'couch-visits=' + encodeURIComponent(text) + '; max-age=34560000; samesite=strict';
+  await keep('visits', now);
+}
+async function showKept() {
+  const safe = await navigator.storage?.persisted?.().catch(() => false);
+  const day = visits && new Date(visits.since).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  $('kept').textContent = [
+    !await store ? 'This browser stores nothing for this page.' : romLost ? 'This browser could not store the ROM.' : safe ? 'Storage: protected.' : 'Storage: not protected.',
+    !visits ? '' : visits.dropped ? 'The browser deleted the ROM and saves since the last visit.' : visits.count < 2 ? 'First visit.' : `Visit ${visits.count} since ${day}.`,
+  ].join(' ');
+  $('kept').hidden = false;
+}
 const forget = name => stored('readwrite', files => files.delete(name));
 
 function useRom(data) {
@@ -323,7 +355,7 @@ function openPhone() {
     done = true;
     stopWaiting = null; // it hangs up by itself, after telling the phone
     useRom(data);
-    keep('rom', data);
+    keepRom(data);
   }, text => { if (!done) { waiting = text; refresh(); } });
   refresh();
 }
@@ -333,7 +365,7 @@ $('rom').onchange = async e => {
   if (!file) return;
   problem = '';
   useRom(new Uint8Array(await file.arrayBuffer()));
-  keep('rom', rom);
+  keepRom(rom);
 };
 $('forget').onclick = async () => {
   await forget('rom');
@@ -346,13 +378,15 @@ const saves = {};
 const opening = (async () => {
   for (const name of SAVES) saves[name] = await recall(name);
   const old = await recall('rom');
-  if (old) return useRom(old);
+  await countVisit();
+  showKept();
+  if (old) { navigator.storage?.persist?.().then(showKept).catch(() => {}); return useRom(old); }
   if (!served) { if (/Xbox/i.test(navigator.userAgent) && Pair.supported()) openPhone(); return; }
   try {
     const answer = await fetch(served.content);
     if (!answer.ok) throw new Error(answer.status);
     useRom(new Uint8Array(await answer.arrayBuffer()));
-    keep('rom', rom);
+    keepRom(rom);
   } catch (e) { problem = 'The ROM did not arrive (' + e.message + '). Reload the page to try again.'; refresh(); }
 })();
 
