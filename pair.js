@@ -1,5 +1,5 @@
-// Sends the ROM from a phone or computer to the screen that runs the game, straight from one browser to
-// the other over WebRTC. The public PeerJS server introduces the two, and never sees the ROM. Before
+// Sends the ROM from a phone or computer to the screen that runs the game, and saves both ways, straight from one browser to
+// the other over WebRTC. The public PeerJS server introduces the two, and never sees either. Before
 // anything is sent, both prove that they know the code in the QR code, tied to this very connection.
 const Pair = (() => {
   const OPTIONS = { config: { iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }] } };
@@ -24,13 +24,13 @@ const Pair = (() => {
   }
 
   // The server learns the address. The key cannot be worked out from it
-  async function secrets(code) {
+  async function secrets(code, what = '') { // a code for the ROM is not one for the saves
     const text = new TextEncoder();
     const base = await crypto.subtle.importKey('raw', text.encode(tidy(code)), 'HKDF', false, ['deriveBits', 'deriveKey']);
     const use = info => ({ name: 'HKDF', hash: 'SHA-256', salt: text.encode('couch-pair-1'), info: text.encode(info) });
     return {
-      address: 'couch-' + hex(await crypto.subtle.deriveBits(use('address'), base, 128)),
-      key: await crypto.subtle.deriveKey(use('proof'), base, { name: 'HMAC', hash: 'SHA-256', length: 256 }, false, ['sign', 'verify']),
+      address: 'couch-' + hex(await crypto.subtle.deriveBits(use('address' + what), base, 128)),
+      key: await crypto.subtle.deriveKey(use('proof' + what), base, { name: 'HMAC', hash: 'SHA-256', length: 256 }, false, ['sign', 'verify']),
     };
   }
 
@@ -48,10 +48,33 @@ const Pair = (() => {
     return crypto.subtle.verify('HMAC', key, bytes, claim(conn, isSender ? 'screen' : 'sender', isSender));
   }
 
+  // Waits at the address of a code for whoever knows it, until it is stopped
+  function listen(code, what, idle, take, onStatus) {
+    let stopped = false, peer = null;
+    (async () => {
+      const { address, key } = await secrets(code, what);
+      const join = () => {
+        if (stopped) return;
+        peer = new Peer(address, OPTIONS);
+        peer.on('open', () => onStatus(idle));
+        peer.on('connection', conn => take(conn, key));
+        peer.on('disconnected', () => { if (!stopped && !peer.destroyed) setTimeout(() => !stopped && !peer.destroyed && peer.reconnect(), 2000); });
+        peer.on('error', e => {
+          if (stopped || e.type === 'webrtc') return;
+          onStatus('The connection service cannot be reached. Trying again…');
+          peer.destroy();
+          setTimeout(join, 5000);
+        });
+      };
+      join();
+    })();
+    return () => { stopped = true; peer?.destroy(); };
+  }
+
   // Waits for a ROM. onRom gets the bytes, onStatus a line to show. Returns a function that stops it
   function receive(code, onRom, onStatus) {
-    let stopped = false, peer = null;
-    const stop = () => { stopped = true; peer?.destroy(); };
+    let stopped = false;
+    const stop = () => { stopped = true; hangUp(); };
 
     function take(conn, key) {
       const rom = new Uint8Array(ROM_SIZE);
@@ -78,24 +101,66 @@ const Pair = (() => {
       conn.on('close', () => { if (!stopped && trusted && at < ROM_SIZE) onStatus('The other device went away. Scan the code to try again.'); });
     }
 
-    (async () => {
-      const { address, key } = await secrets(code);
-      const join = () => {
-        if (stopped) return;
-        peer = new Peer(address, OPTIONS);
-        peer.on('open', () => onStatus('Waiting for the ROM…'));
-        peer.on('connection', conn => take(conn, key));
-        peer.on('disconnected', () => { if (!stopped && !peer.destroyed) setTimeout(() => !stopped && !peer.destroyed && peer.reconnect(), 2000); });
-        peer.on('error', e => {
-          if (stopped || e.type === 'webrtc') return;
-          onStatus('The connection service cannot be reached. Trying again…');
-          peer.destroy();
-          setTimeout(join, 5000);
-        });
-      };
-      join();
-    })();
+    const hangUp = listen(code, '', 'Waiting for the ROM…', take, onStatus);
     return stop;
+  }
+
+  // The screen: whoever proves the code gets what "tell" returns, and may send something back. onMessage says whether it was good
+  function offer(code, tell, onMessage, onStatus) {
+    return listen(code, '-saves', 'Waiting for your phone…', (conn, key) => {
+      let trusted = false;
+      const read = async data => {
+        if (trusted) return conn.send(await onMessage(data) ? 'ok' : 'bad');
+        trusted = await proven(key, conn, false, data);
+        if (!trusted) return conn.close();
+        conn.send(await prove(key, conn, false));
+        conn.send(tell());
+      };
+      let queue = Promise.resolve();
+      conn.on('data', data => { queue = queue.then(() => read(data)).catch(e => { console.warn(e); conn.close(); }); });
+    }, onStatus);
+  }
+
+  // The phone: gets what the screen tells. Resolves to { told, send }, where send resolves to whether the screen took it
+  async function visit(code, onGone) {
+    const { address, key } = await secrets(code, '-saves');
+    const peer = new Peer(OPTIONS);
+    let late, open = false, answer = null;
+    const over = () => { clearTimeout(late); peer.destroy(); answer?.(false); if (open) { open = false; onGone(); } };
+    try {
+      return await new Promise((resolve, reject) => {
+        const fail = text => { if (open) over(); else reject(new Error(text)); };
+        late = setTimeout(() => fail('The connection service cannot be reached. Try again.'), 15000);
+        peer.on('error', e => { if (!open) fail(e.type === 'peer-unavailable' ? NOBODY : e.type === 'webrtc' ? UNREACHABLE : 'The connection service cannot be reached. Try again.'); });
+        peer.on('open', () => {
+          if (open) return;
+          clearTimeout(late);
+          late = setTimeout(() => fail(UNREACHABLE), 25000);
+          const conn = peer.connect(address, { serialization: 'raw', reliable: true });
+          let trusted = false;
+          const read = async message => {
+            if (open) { answer?.(message === 'ok'); answer = null; return; }
+            if (!trusted) {
+              trusted = await proven(key, conn, true, message);
+              return trusted ? undefined : fail('The other device does not have the same code.');
+            }
+            clearTimeout(late);
+            open = true;
+            resolve({ told: message, send: data => new Promise(done => {
+              if (!open) return done(false);
+              const limit = setTimeout(() => { answer = null; done(false); }, 10000);
+              answer = good => { clearTimeout(limit); done(good); };
+              conn.send(data);
+            }) });
+          };
+          let queue = Promise.resolve();
+          conn.on('open', async () => { conn.send(await prove(key, conn, true)); });
+          conn.on('data', data => { queue = queue.then(() => read(data)).catch(e => fail(e.message)); });
+          conn.on('close', () => fail('The connection was lost. Try again.'));
+          conn.on('error', () => fail(UNREACHABLE));
+        });
+      });
+    } catch (e) { over(); throw e; }
   }
 
   // Sends the ROM to the screen that shows the code. Resolves when it has arrived whole
@@ -156,5 +221,5 @@ const Pair = (() => {
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) ctx.fillRect((x + quiet) * cell, (y + quiet) * cell, cell, cell);
   }
 
-  return { supported, newCode, tidy, isRom, receive, send, draw };
+  return { supported, newCode, tidy, isRom, receive, send, offer, visit, draw };
 })();

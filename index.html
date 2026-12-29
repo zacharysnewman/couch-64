@@ -20,7 +20,7 @@
   h1 { margin: 0; font: 400 clamp(2.4rem, min(10.5vw, 13vh), 5.6rem)/.92 Chango, system-ui, sans-serif; color: var(--cream); -webkit-text-stroke: .16em var(--ink); paint-order: stroke fill; text-shadow: 0 .09em 0 var(--ink); }
   #start h1, .big { white-space: nowrap; }
   h1 span { display: block; font-size: .52em; }
-  #sender h1 { font-size: clamp(1.8rem, 8vw, 3rem); }
+  #sender h1, #backups h1 { font-size: clamp(1.8rem, 8vw, 3rem); }
   button, .file { display: inline-block; font: inherit; border: 0; background: none; color: inherit; cursor: pointer; }
   .big { font: 400 clamp(1.2rem, min(4.4vh, 6vw), 1.9rem)/1 Chango, system-ui, sans-serif; padding: .6em 1.3em .65em; border-radius: 999px; background: var(--play); box-shadow: 0 .22em 0 var(--ink); }
   .big:active { transform: translateY(.14em); box-shadow: 0 .08em 0 var(--ink); }
@@ -35,6 +35,9 @@
   #phone p + p { margin-top: .6rem; }
   .code { display: block; white-space: nowrap; font: 700 1.15rem/1.4 ui-monospace, monospace; }
   input[type=text] { font: inherit; padding: .6rem .8rem; border: 3px solid var(--ink); border-radius: .7rem; background: var(--cream); color: inherit; width: 14rem; max-width: 100%; }
+  #backupList { list-style: none; margin: 0; padding: 0; width: 100%; max-height: 45vh; overflow: auto; }
+  #backupList li { padding: .6rem 0; border-top: 3px solid var(--ink); }
+  #backupList:empty { display: none; }
   details { max-width: 100%; text-align: left; }
   summary { cursor: pointer; }
   #couch { width: min(60rem, 100% - 1.5rem); flex: none; }
@@ -104,15 +107,17 @@
       <label id="romPick"><input type="file" id="rom" accept=".z64"><span class="file" id="romName">Choose ROM</span></label>
       <button class="small" id="byPhone" hidden>Send from phone</button>
       <button class="small" id="forget" hidden>Remove ROM</button>
+      <button class="small" id="backUp" hidden>Back up saves</button>
     </div>
     <section id="phone" hidden>
       <canvas id="qr" role="img" aria-label="QR code that opens the page for sending the ROM"></canvas>
       <div>
-        <p>Scan with the phone that has your ROM, on the same Wi-Fi.</p>
+        <p id="scanHelp"></p>
         <p>Or open <b id="sendPage"></b> and enter <span class="code" id="codeText"></span></p>
       </div>
     </section>
     <p id="status" role="status"></p>
+    <button class="small" id="backUpDone" hidden>Done</button>
     <p id="kept" hidden></p>
     <details id="report" hidden>
       <summary>Crash report</summary>
@@ -137,6 +142,16 @@
     <p id="sendStatus" role="status"></p>
   </div>
 </main>
+<main id="backups" class="room" hidden>
+  <div class="tv">
+    <h1>Save backups</h1>
+    <p id="backupStatus" role="status"></p>
+    <p id="backupCodeRow" hidden><label>Code on the screen<br><input type="text" id="backupCode" autocapitalize="none" autocomplete="off" spellcheck="false"></label> <button class="small" id="backupGo">Connect</button></p>
+    <ul id="backupList"></ul>
+    <p id="backupNote" hidden>Phones can clear these after a week or so. Save a file to be safe.</p>
+    <label><input type="file" id="openBackup" accept=".json,application/json"><span class="file small">Open a backup file</span></label>
+  </div>
+</main>
 <canvas id="canvas" tabindex="-1"></canvas>
 <div id="loading"><p>Loading…</p><div id="bar" role="progressbar" aria-label="Loading the game" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
 <div id="stats" hidden></div>
@@ -146,19 +161,20 @@
   // sending the ROM from a phone needs https. A home network address, all digits, has none
   if (location.protocol === 'http:' && /[a-z]/i.test(location.hostname) && location.hostname !== 'localhost') location.protocol = 'https:';
 </script>
-<script src="qrcode.js?v=c573a2075f16"></script>
-<script src="peerjs.min.js?v=c573a2075f16"></script>
-<script src="pair.js?v=c573a2075f16"></script>
-<script src="touch.js?v=c573a2075f16"></script>
+<script src="qrcode.js?v=e1a45ffce855"></script>
+<script src="peerjs.min.js?v=e1a45ffce855"></script>
+<script src="pair.js?v=e1a45ffce855"></script>
+<script src="saves.js?v=e1a45ffce855"></script>
+<script src="touch.js?v=e1a45ffce855"></script>
 <script>
 // Browsers keep files for hours. web.sh puts a new version here for every build, so that files of two builds never mix
-const VERSION = '?v=c573a2075f16';
+const VERSION = '?v=e1a45ffce855';
 const $ = id => document.getElementById(id);
-const SAVES = ['sm64_save_file.bin', 'sm64config.txt'];
+const SAVES = Saves.FILES;
 const served = document.querySelector('meta[name=served-rom]'); // tools/couch_serve.py brings the ROM along
 // Phones shut down a heavy page while the file picker is open, so there the game loads only when it is started
 const light = navigator.maxTouchPoints > 1 && !/Xbox|Windows|CrOS/i.test(navigator.userAgent);
-let loading = null, over = false, padTimer = null;
+let loading = null, over = false, padTimer = null, phoneFor = ''; // what the code on the screen is for
 let rom = null, ready = false, problem = '', waiting = '', stopWaiting = null;
 
 // The game uses fast maths that Safari has since 16.4, and Chrome and Edge since 91
@@ -170,12 +186,14 @@ function refresh() {
   const again = begun && over, none = !rom && !again;
   $('play').textContent = again ? 'Reload' : 'Play';
   $('play').hidden = !modern || none;
-  $('romHelp').hidden = !!(rom || served || again || problem || !$('phone').hidden);
-  $('romRow').hidden = !modern || again || !!(served && !rom && !problem);
+  $('romHelp').hidden = !!(rom || served || again || problem || phoneFor);
+  $('romRow').hidden = !modern || again || phoneFor === 'saves' || !!(served && !rom && !problem);
   $('romName').className = 'file ' + (rom ? 'small' : 'big');
   $('romName').textContent = rom ? 'Change ROM' : 'Choose ROM';
   $('forget').hidden = !rom;
-  $('byPhone').hidden = !!rom || !!served || !Pair.supported() || !$('phone').hidden;
+  $('byPhone').hidden = !!rom || !!served || !Pair.supported() || phoneFor === 'rom';
+  $('backUp').hidden = light || !Pair.supported();
+  $('backUpDone').hidden = phoneFor !== 'saves';
   $('status').textContent = problem || waiting || (served && !rom && !again ? 'Loading the ROM…' : '');
   $('status').hidden = !$('status').textContent;
 }
@@ -215,7 +233,7 @@ function writeReport(reason, stack) {
   let now = '';
   try { now = Module.UTF8ToString(Module._couch_report()).split('\n')[0]; } catch { /* the game is not that far, or beyond asking */ }
   const memory = Module.HEAPU8 ? Math.round(Module.HEAPU8.length / 1048576) + ' MB' : '?';
-  const text = [reason, 'version c573a2075f16', navigator.userAgent,
+  const text = [reason, 'version e1a45ffce855', navigator.userAgent,
     `played ${started ? Math.round((Date.now() - started) / 1000) : 0} s, memory ${memory}, ${$('canvas').width}x${$('canvas').height}, ${[...navigator.getGamepads?.() ?? []].filter(Boolean).length} controllers`,
     now, ...(stack ? [String(stack).replace(/https?:\S*\/([\w.]+)(\?v=\w+)?/g, '$1').split('\n').slice(0, 16).join('\n')] : []), ...events.slice(-24), ...lines.filter(l => !l.startsWith('Loading audio'))].join('\n');
   try { localStorage.setItem('couch-report', text); } catch { /* no storage */ }
@@ -338,17 +356,24 @@ function useRom(data) {
 function closePhone() {
   stopWaiting?.();
   stopWaiting = null;
-  waiting = '';
+  waiting = phoneFor = '';
   $('phone').hidden = true;
 }
-function openPhone() {
-  if (stopWaiting) return;
+function showCode(what, hash, help) {
   const code = Pair.newCode(), page = location.origin + location.pathname;
-  Pair.draw($('qr'), page + '#send=' + code);
-  $('sendPage').textContent = page.replace(/^https?:\/\//, '') + '#send';
+  Pair.draw($('qr'), page + hash + '=' + code);
+  $('scanHelp').textContent = help;
+  $('sendPage').textContent = page.replace(/^https?:\/\//, '') + hash;
   $('codeText').textContent = code.match(/.{4}/g).join(' ');
   $('phone').hidden = false;
+  phoneFor = what;
   waiting = 'Connecting…';
+  return code;
+}
+function openPhone() {
+  if (phoneFor === 'rom') return;
+  closePhone();
+  const code = showCode('rom', '#send', 'Scan with the phone that has your ROM, on the same Wi-Fi.');
   let done = false;
   stopWaiting = Pair.receive(code, data => {
     if (done) return;
@@ -360,6 +385,32 @@ function openPhone() {
   refresh();
 }
 $('byPhone').onclick = openPhone;
+$('backUpDone').onclick = () => { closePhone(); if (!rom && !served && /Xbox/i.test(navigator.userAgent)) openPhone(); refresh(); };
+
+// The saves go to a phone and back, in case this browser deletes them
+$('backUp').onclick = async () => {
+  await opening;
+  if (begun) return;
+  closePhone();
+  problem = '';
+  const code = showCode('saves', '#saves', 'Scan with your phone, on the same Wi-Fi. It keeps a copy of your saves, and can put a copy back.');
+  let done = false;
+  stopWaiting = Pair.offer(code, () => {
+    waiting = Saves.good(saves) ? 'Copying to your phone…' : 'Your phone is connected. There are no saves here yet.';
+    done = true;
+    refresh();
+    return JSON.stringify(Saves.pack(saves));
+  }, async text => {
+    if (text === 'kept') { waiting = 'Your phone has a copy: ' + Saves.describe(saves) + '.'; refresh(); return true; }
+    const files = Saves.unpack(JSON.parse(text));
+    if (begun || !Saves.good(files)) return false;
+    for (const name of SAVES) if (files[name]) { saves[name] = files[name]; await keep(name, files[name]); }
+    waiting = 'Your saves are back: ' + Saves.describe(saves) + '.';
+    refresh();
+    return true;
+  }, text => { if (!done && phoneFor === 'saves') { waiting = text; refresh(); } });
+  refresh();
+};
 $('rom').onchange = async e => {
   const file = e.target.files[0];
   if (!file) return;
@@ -381,7 +432,7 @@ const opening = (async () => {
   await countVisit();
   showKept();
   if (old) { navigator.storage?.persist?.().then(showKept).catch(() => {}); return useRom(old); }
-  if (!served) { if (/Xbox/i.test(navigator.userAgent) && Pair.supported()) openPhone(); return; }
+  if (!served) { if (/Xbox/i.test(navigator.userAgent) && Pair.supported() && !phoneFor) openPhone(); return; }
   try {
     const answer = await fetch(served.content);
     if (!answer.ok) throw new Error(answer.status);
@@ -527,7 +578,7 @@ if (new URLSearchParams(location.search).has('stats')) {
 // Play, Enter on a keyboard and Start on any controller all do the same
 function go() {
   if (begun && over) return location.reload();
-  if (begun || !$('sender').hidden || !modern) return;
+  if (begun || !$('sender').hidden || !$('backups').hidden || !modern) return;
   if (rom) return start(true);
   if (!served) $('rom').focus();
 }
@@ -617,8 +668,81 @@ function startSender(code) {
     input.value = '';
   };
 }
-const sending = location.hash.match(/^#send(?:=([a-z]*))?$/);
-if (sending) startSender(sending[1] ?? ''); else if (!light) loadGame();
+// The same page, on the phone: its copies of the saves of a game on another screen
+async function startBackups(code) {
+  clearInterval(padTimer);
+  padTimer = null;
+  await opening; // it may have opened a code of its own
+  closePhone();
+  $('start').hidden = true;
+  $('backups').hidden = false;
+  const say = text => { $('backupStatus').textContent = text; $('backupStatus').hidden = !text; };
+  let list = await recall('backups') ?? [], line = null;
+  const store = async backup => {
+    const longer = Saves.add(list, backup);
+    if (longer === list) return true;
+    list = longer;
+    const safe = await keep('backups', list) !== null;
+    navigator.storage?.persist?.().catch(() => {});
+    return safe;
+  };
+  const show = () => {
+    $('backupList').replaceChildren(...list.map(backup => {
+      const item = document.createElement('li'), back = document.createElement('button'), file = document.createElement('button');
+      item.append(`${Saves.when(backup.at)}: ${Saves.describe(backup.files)}`, document.createElement('br'));
+      back.className = file.className = 'small';
+      back.textContent = 'Put back on the game';
+      back.hidden = !line;
+      back.onclick = async () => {
+        if (!confirm(`The game's saves will be replaced by these: ${Saves.describe(backup.files)}. Go on?`)) return;
+        say(await line?.send(JSON.stringify(Saves.pack(backup.files))) ? 'Done. The game has these saves: ' + Saves.describe(backup.files) + '.'
+          : 'The game did not take them. If it has started, reload its page and scan the new code.');
+      };
+      file.textContent = 'Save as a file';
+      file.onclick = () => {
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(new Blob([Saves.toFile(backup)], { type: 'application/json' }));
+        link.download = `super-couch-64-${new Date(backup.at).toISOString().slice(0, 16).replace(/[T:]/g, '-')}.json`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+      };
+      item.append(back, ' ', file);
+      return item;
+    }));
+    $('backupNote').hidden = !list.length;
+  };
+  const connect = async code => {
+    $('backupCodeRow').hidden = true;
+    say('Connecting…');
+    try {
+      line = await Pair.visit(code, () => { line = null; show(); say('The game is no longer connected. To put saves back, scan a new code.'); });
+      const files = Saves.unpack(JSON.parse(line.told));
+      if (!Saves.good(files)) say(list.length ? 'The game has no saves. You can put these back:' : 'The game has no saves yet.');
+      else if (await store({ at: Date.now(), files })) { line?.send('kept'); say('Backed up on this phone: ' + Saves.describe(files) + '.'); }
+      else say('This browser could not keep the backup. Save it as a file now.');
+    } catch (e) {
+      say(e.message);
+      $('backupCodeRow').hidden = false;
+    }
+    show();
+  };
+  $('backupCode').value = code;
+  $('backupGo').onclick = () => { const code = Pair.tidy($('backupCode').value); if (code.length === 16) connect(code); else say('The code has 16 letters.'); };
+  $('openBackup').onchange = async e => {
+    const backup = e.target.files[0] && e.target.files[0].size < 1e6 ? Saves.fromFile(await e.target.files[0].text()) : null;
+    e.target.value = '';
+    if (!backup) return say('That is not a backup of this game.');
+    await store(backup);
+    show();
+    say('Opened: ' + Saves.describe(backup.files) + '.' + (line ? '' : ' To put it back, scan the code on the game.'));
+  };
+  show();
+  say('');
+  if (!Pair.supported()) return say('This browser cannot do this. Try a newer one, and an address that starts with https.');
+  if (code) connect(code); else $('backupCodeRow').hidden = false;
+}
+const sending = location.hash.match(/^#send(?:=([a-z]*))?$/), backing = location.hash.match(/^#saves(?:=([a-z]*))?$/);
+if (backing) startBackups(backing[1] ?? ''); else if (sending) startSender(sending[1] ?? ''); else if (!light) loadGame();
 if (new URLSearchParams(location.search).has('test')) start(false); // the test level, which takes no ROM
 addEventListener('hashchange', () => location.reload());
 </script>
