@@ -30,7 +30,7 @@ sm64coopdx's own [credits.txt](https://github.com/coop-deluxe/sm64coopdx/blob/de
 
 ### Star Road
 
-Super Mario Star Road is a ROM hack by SKELUX. AloXado320, PeachyPeach and PrinceFrizzy ported it to PC. djoslin0, PrinceFrizzy and
+Super Mario Star Road is a ROM hack by [SKELUX](https://www.youtube.com/c/Skelux). AloXado320, PeachyPeach and PrinceFrizzy ported it to PC. djoslin0, PrinceFrizzy and
 Isaac ported it to co-op. Mr.Needlemouse added fixes and Hard Mode. It came with sm64coopdx as `mods/star-road`, where it
 [was added](https://github.com/coop-deluxe/sm64coopdx/commit/50d2946bcc74de9e65f13475700f39d9f7414ee8), and is changed here for
 several players on one machine. Its full files are in [coop-deluxe/rom-hacks](https://github.com/coop-deluxe/rom-hacks).
